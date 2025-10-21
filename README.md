@@ -1,11 +1,12 @@
-# 🚀 Basilisk SoC - High-Performance Quad-Core RISC-V System-on-Chip
+# 🔥 ICEDRAGON SoC - High-Performance Quad-Core RISC-V System-on-Chip
 
 [![License](https://img.shields.io/badge/License-Proprietary-red.svg)](LICENSE)
 [![RISC-V](https://img.shields.io/badge/RISC--V-64--bit-green.svg)](https://riscv.org/)
 [![PCIe](https://img.shields.io/badge/PCIe-5.0--64--Lanes-blue.svg)](https://pcisig.com/)
 [![DDR5](https://img.shields.io/badge/DDR5-6400--8--Channel-orange.svg)](https://www.jedec.org/)
+[![Process](https://img.shields.io/badge/Process-18nm-purple.svg)](https://www.tsmc.com/)
 
-**Basilisk** is a cutting-edge, high-performance System-on-Chip (SoC) designed for enterprise-grade computing applications. Built on a quad-core 64-bit RISC-V architecture with advanced memory subsystems and high-bandwidth I/O interfaces.
+**ICEDRAGON** is a cutting-edge, high-performance System-on-Chip (SoC) designed for enterprise-grade computing applications. Built on a quad-core 64-bit RISC-V architecture with advanced memory subsystems and high-bandwidth I/O interfaces, manufactured on the proven 18nm process node.
 
 ## 🎯 Key Features
 
@@ -28,7 +29,7 @@
 - **Enterprise-Grade Virtualization**: 32 functions, 1,024 VFs
 
 ### **Performance Optimizations**
-- **1.5+ GHz Target Clock Speed** with ultra-aggressive synthesis
+- **2.0+ GHz Target Clock Speed** on 18nm process node
 - **Hyper-Pipelined FMA Unit** (12-stage pipeline)
 - **Dynamic Voltage & Frequency Scaling (DVFS)**
 - **Advanced Power Management** with thermal monitoring
@@ -69,7 +70,8 @@
 | Component | Specification |
 |-----------|---------------|
 | **CPU Cores** | 4x 64-bit RISC-V CVA6 (RV64IMAFDC) |
-| **Clock Speed** | 1.5+ GHz (optimized) |
+| **Clock Speed** | 2.0+ GHz (18nm optimized) |
+| **Process Node** | 18nm (TSMC/Samsung) |
 | **Instruction Set** | Full RV64IMAFDC + Compressed (RV64C) |
 | **Memory** | 64GB DDR5 + CXL expansion |
 | **Memory Bandwidth** | 410 Gbps (DDR5) + 512 Gbps (CXL) |
