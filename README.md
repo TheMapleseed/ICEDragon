@@ -29,7 +29,7 @@
 - **Enterprise-Grade Virtualization**: 32 functions, 1,024 VFs
 
 ### **Performance Optimizations**
-- **2.0+ GHz Target Clock Speed** on 18nm process node
+- **3.0+ GHz Target Clock Speed** on 18nm process node
 - **Hyper-Pipelined FMA Unit** (12-stage pipeline)
 - **Dynamic Voltage & Frequency Scaling (DVFS)**
 - **Advanced Power Management** with thermal monitoring
@@ -70,7 +70,7 @@
 | Component | Specification |
 |-----------|---------------|
 | **CPU Cores** | 4x 64-bit RISC-V CVA6 (RV64IMAFDC) |
-| **Clock Speed** | 2.0+ GHz (18nm optimized) |
+| **Clock Speed** | 3.0+ GHz (18nm optimized) |
 | **Process Node** | 18nm (TSMC/Samsung) |
 | **Instruction Set** | Full RV64IMAFDC + Compressed (RV64C) |
 | **Memory** | 64GB DDR5 + CXL expansion |

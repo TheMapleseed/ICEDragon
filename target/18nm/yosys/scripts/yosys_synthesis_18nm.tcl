@@ -9,8 +9,8 @@ set SYNTH_SPEED 2
 set SYNTH_AGGRESSIVE 1
 set SYNTH_OPTIMIZE 1
 
-# Target frequency for 18nm (2.0+ GHz)
-set TARGET_FREQ 2000
+# Target frequency for 18nm (3.0+ GHz)
+set TARGET_FREQ 3000
 
 # Load design
 read_verilog -sv ../../../hw/quad_core_riscv_soc.sv

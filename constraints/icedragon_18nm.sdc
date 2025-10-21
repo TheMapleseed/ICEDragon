@@ -1,8 +1,8 @@
 # ICEDRAGON 18nm Design Constraints
 # Copyright 2024 TheMapleseed Inc. All rights reserved.
 
-# Create clocks for 18nm
-create_clock -name clk -period 0.5 -waveform {0 0.25} [get_ports clk_i]
+# Create clocks for 18nm (3.0+ GHz)
+create_clock -name clk -period 0.33 -waveform {0 0.165} [get_ports clk_i]
 create_clock -name pcie_clk -period 0.4 -waveform {0 0.2} [get_ports pcie_refclk_p]
 create_clock -name cxl_clk -period 0.4 -waveform {0 0.2} [get_ports cxl_refclk_p]
 create_clock -name ddr_clk -period 0.3 -waveform {0 0.15} [get_ports ddr5_ck_t]
@@ -242,7 +242,7 @@ set_test_hold 0.1 [all_registers]
 set_test_setup 0.1 [all_registers]
 
 puts "ICEDRAGON 18nm Design Constraints Loaded"
-puts "Target Frequency: 2000 MHz"
+puts "Target Frequency: 3000 MHz"
 puts "Process Node: 18nm"
 puts "Voltage: 1.2V nominal"
 puts "Temperature: 25°C nominal"

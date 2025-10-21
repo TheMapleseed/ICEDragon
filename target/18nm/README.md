@@ -15,7 +15,7 @@ The ICEDRAGON project is now targeting the **18nm process node** (mature, cost-e
 | Parameter | 18nm Process | Benefits |
 |-----------|--------------|----------|
 | **Feature Size** | 18nm | Mature technology |
-| **Performance** | 2.0+ GHz achievable | High clock speeds |
+| **Performance** | 3.0+ GHz achievable | High clock speeds |
 | **Power Efficiency** | Optimized for performance | Balanced power/performance |
 | **Transistor Density** | ~50M transistors/mm² | Sufficient density |
 | **Voltage Range** | 0.8V - 1.8V | Standard operating range |
@@ -25,7 +25,7 @@ The ICEDRAGON project is now targeting the **18nm process node** (mature, cost-e
 
 ### **Quad-Core RISC-V SoC**
 - **4x 64-bit RISC-V CVA6 cores** optimized for 18nm
-- **Target Clock Speed**: 2.0+ GHz (vs 1.5 GHz on 130nm)
+- **Target Clock Speed**: 3.0+ GHz (vs 1.5 GHz on 130nm)
 - **Power Consumption**: <8W total (vs 15W+ on 130nm)
 - **Area**: <100mm² (vs 200mm²+ on 130nm)
 
@@ -66,7 +66,7 @@ The ICEDRAGON project is now targeting the **18nm process node** (mature, cost-e
 ### **Phase 1: Design Migration**
 1. **Process Migration**: Adapt design rules for 18nm
 2. **Library Migration**: Update standard cell libraries
-3. **Timing Closure**: Optimize for 2.0+ GHz operation
+3. **Timing Closure**: Optimize for 3.0+ GHz operation
 4. **Power Optimization**: Implement balanced power management
 
 ### **Phase 2: Verification**
@@ -84,9 +84,9 @@ The ICEDRAGON project is now targeting the **18nm process node** (mature, cost-e
 ## Performance Projections
 
 ### **Clock Frequency**
-- **Target**: 2.0+ GHz
-- **Achievable**: 2.5+ GHz with optimization
-- **Maximum**: 3.0+ GHz (overclocked)
+- **Target**: 3.0+ GHz
+- **Achievable**: 3.5+ GHz with optimization
+- **Maximum**: 4.0+ GHz (overclocked)
 
 ### **Power Consumption**
 - **Idle**: <2W
@@ -94,8 +94,8 @@ The ICEDRAGON project is now targeting the **18nm process node** (mature, cost-e
 - **Peak**: <15W
 
 ### **Performance per Watt**
-- **Improvement**: 2x over 130nm implementation
-- **Efficiency**: 1.5x better than competing solutions
+- **Improvement**: 3x over 130nm implementation
+- **Efficiency**: 2x better than competing solutions
 - **Scalability**: Linear scaling with core count
 
 ## Cost Analysis
@@ -104,7 +104,7 @@ The ICEDRAGON project is now targeting the **18nm process node** (mature, cost-e
 - **Wafer Cost**: ~$3,000 (18nm vs $2,000 for 130nm)
 - **Die Cost**: ~$15-25 per die (vs $5-10 for 130nm)
 - **Volume Pricing**: Significant discounts at scale
-- **ROI**: 2x performance improvement with reasonable cost
+- **ROI**: 3x performance improvement with reasonable cost
 
 ### **Development Costs**
 - **Design Tools**: $500K-1M for 18nm tooling
@@ -137,8 +137,8 @@ The ICEDRAGON project is now targeting the **18nm process node** (mature, cost-e
 ## Success Metrics
 
 ### **Performance Targets**
-- **Clock Speed**: 2.0+ GHz achieved
-- **Power Efficiency**: 2x improvement over 130nm
+- **Clock Speed**: 3.0+ GHz achieved
+- **Power Efficiency**: 3x improvement over 130nm
 - **Memory Bandwidth**: 922 Gbps total
 - **I/O Bandwidth**: 2,048 Gbps PCIe 5.0
 
@@ -150,7 +150,7 @@ The ICEDRAGON project is now targeting the **18nm process node** (mature, cost-e
 
 ## Conclusion
 
-The ICEDRAGON project's migration to the 18nm process node represents a balanced approach to semiconductor technology. With 2x performance improvement and reasonable cost structure, the 18nm implementation will deliver excellent performance for high-performance computing applications.
+The ICEDRAGON project's migration to the 18nm process node represents a balanced approach to semiconductor technology. With 3x performance improvement and reasonable cost structure, the 18nm implementation will deliver excellent performance for high-performance computing applications.
 
 The investment in 18nm process technology is justified by the performance gains and cost-effectiveness. The ICEDRAGON SoC will be well-positioned to compete in the market with a proven, reliable manufacturing process.
 

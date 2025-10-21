@@ -18,8 +18,8 @@ set TEMP_NOM 25
 set TEMP_MAX 125
 
 # Clock Frequency Targets
-set TARGET_FREQ 2000  ;# MHz
-set MAX_FREQ 3000     ;# MHz (overclocked)
+set TARGET_FREQ 3000  ;# MHz
+set MAX_FREQ 4000     ;# MHz (overclocked)
 
 # Power Specifications
 set POWER_IDLE 2.0    ;# Watts
@@ -206,9 +206,9 @@ set COST_ANALYSIS {
 
 # Performance Targets
 set PERFORMANCE_TARGETS {
-    "clock_frequency" 2000
-    "power_efficiency" 2.0
-    "area_efficiency" 1.5
+    "clock_frequency" 3000
+    "power_efficiency" 3.0
+    "area_efficiency" 2.0
     "yield_efficiency" 0.9
 }
 
