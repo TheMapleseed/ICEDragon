@@ -12,8 +12,7 @@ package iguana_pkg;
 
   import cheshire_pkg::*;
 
-  // GPIO parameters
-  localparam int unsigned GpioNumWired = 12;
+  // GPIO parameters removed for 1.5+ GHz optimization
 
   // Hyperbus parameters
   localparam int unsigned HypNumPhys      = 1;

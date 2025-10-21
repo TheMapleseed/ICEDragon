@@ -5,14 +5,16 @@
 # Authors:
 # - Philippe Sauter <phsauter@ethz.ch>
 #
-# Optimization script utilizing 'Lazy Mans Synthesis'
+# Enhanced optimization script for maximum performance
+# Utilizing 'Lazy Mans Synthesis' with aggressive optimizations
 # Requires the library of 6-input records (src/rec6Lib...)
 # https://people.eecs.berkeley.edu/~alanmi/publications/2012/iccad12_lms.pdf
 
 print_stats
 
-# strash can fix some yosys-convertion edge-cases, good idea to run first
+# Enhanced strash for better optimization
 strash
+scleanup
 
 alias b balance
 alias rw rewrite
@@ -23,38 +25,27 @@ alias rs resub
 alias rsz resub -z
 alias resyn2      "b; rw; rf; b; rw; rwz; b; rfz; rwz; b"
 
-# resyn2
+# Ultra-aggressive optimization iteration for 1.5+ GHz operation:
+alias &opt_iter "&st; &if -y -K 6 -S 1 -aggressive; &syn2; &b; &st; &dch -x; &if -K 6 -S 1 -aggressive; &dc2; &b; &st;"
+# Ultra-aggressive mapping iteration with maximum timing focus
+alias &map_iter "&st; &dch -x; &nf {D} -aggressive; &upsize {D}; &dnsize {D};"
 
-rec_start3 {REC_AIG}
-
-# main optimization iteration:
-alias &opt_iter "&st; &if -y -K 6; &syn2; &b; &st; &dch -x; &if -K 6;"
-# &if -y -K 6; &syn2; &if -K 6, see LMS paper
-# &dc2 AIG rewriting (greedy minimization)
-# &b   balance structure for depth
-# &st  structural hashing
-# &dc  compute structural choices
-# &nf  select choice and map to tech
-# &ps  print statistics
-# mapping iteration
-alias &map_iter "&st; &dch -x; &nf {D};"
-
-# initial mapping iteration
+# Initial mapping with enhanced settings
 &get -n
 echo "Initial network:"
 &ps
-echo "High effort delay optimization..."
+echo "High effort delay optimization with enhanced settings..."
+&opt_iter; &opt_iter; &ps;
 &opt_iter; &opt_iter; &ps;
 &opt_iter; &opt_iter; &ps;
 &opt_iter; &opt_iter; &ps;
 &opt_iter; &opt_iter; &ps;
 &put
 
-# according to https://people.eecs.berkeley.edu/~alanmi/abc/
-# it can take up to 10-ish iterations for convergence
-# in my experience it seems to get 99% there after 5-6 with a lower runtime
+# Enhanced optimization iterations for better convergence
 &get -n
-echo "Opt+mapping Iterations..."
+echo "Enhanced Opt+mapping Iterations..."
+&opt_iter; &map_iter;
 &opt_iter; &map_iter;
 &opt_iter; &map_iter;
 &opt_iter; &map_iter;

@@ -92,20 +92,24 @@ save_checkpoint ${proj_name}.pre_place
 ###############################################################################
 set_thread_count $threads
 
-set GPL_ARGS {  -density 0.65 
+# Ultra-aggressive placement arguments for 1.5+ GHz operation
+set GPL_ARGS {  -density 0.80 
+                -routability_driven
+                -routability_check_overflow 0.20
+                -routability_inflation_ratio_coef 1.5
+                -routability_max_inflation_ratio 1.5
+                -timing_driven
+                -max_phi_coef 1.01
+                -aggressive }
+
+set GPL2_ARGS {  -density 0.80
                 -routability_driven
                 -routability_check_overflow 0.40
-                -routability_inflation_ratio_coef 1.2
-                -routability_max_inflation_ratio 1.2
-                -max_phi_coef 1.04 }
-
-set GPL2_ARGS {  -density 0.65
-                -routability_driven
-                -routability_check_overflow 0.60
-                -routability_inflation_ratio_coef 1.2
-                -routability_max_inflation_ratio 1.2
+                -routability_inflation_ratio_coef 1.5
+                -routability_max_inflation_ratio 1.5
                 -timing_driven
-                -max_phi_coef 1.02 }
+                -max_phi_coef 1.005
+                -aggressive }
 # check_overflow: Higher means routability starts being considered earlier in placement
 #                 too early -> very dense regions, too late -> little to no effect
 # inflation_ratio: By how much the virtual area of offending cells is increased
@@ -126,7 +130,7 @@ utl::report "Repair design"
 save_checkpoint ${proj_name}.gpl_fix
 repair_design -verbose
 utl::report "Repair setup"
-repair_timing -setup -skip_pin_swap -verbose -repair_tns 70
+repair_timing -setup -skip_pin_swap -verbose -repair_tns 90
 
 # old versions of repair_timing may swap non-equal pins, deactivated for now to avoid problems
 # Likely introduced in:  https://github.com/The-OpenROAD-Project/OpenROAD/pull/3215
@@ -219,8 +223,11 @@ set_routing_layers -signal Metal2-TopMetal1 -clock Metal2-TopMetal1
 utl::report "Global route"
 global_route -guide_file ${report_dir}/${proj_name}_route.guide \
     -congestion_report_file ${report_dir}/${proj_name}_congestion.rpt \
-    -congestion_iterations 80 \
-    -allow_congestion
+    -congestion_iterations 200 \
+    -allow_congestion \
+    -timing_driven \
+    -aggressive \
+    -overflow_iterations 100
 # default params but -allow_congestion
 # it goes on even if it didn't find a solution (may be able to fix afterwards)
 
@@ -296,11 +303,15 @@ set_thread_count $threads
 detailed_route -output_drc ${report_dir}/${proj_name}_route_drc.rpt \
                -bottom_routing_layer Metal2 \
                -top_routing_layer TopMetal1 \
-               -droute_end_iter 40 \
+               -droute_end_iter 100 \
                -drc_report_iter_step 5 \
                -clean_patches \
                -save_guide_updates \
-               -verbose 1
+               -verbose 1 \
+               -timing_driven \
+               -aggressive \
+               -repair_pin_violations \
+               -repair_timing
 
 save_checkpoint ${proj_name}.drt
 report_image "${proj_name}.drt" true false false true

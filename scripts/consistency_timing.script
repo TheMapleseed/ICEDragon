@@ -1,0 +1,38 @@
+# Consistency Timing Analysis Script for Basilisk SoC
+# Analyzes timing consistency across all subsystems
+
+# Initial optimization
+strash
+ifraig
+scorr
+dc2
+dch -f
+if
+mfs2
+
+# Advanced optimization for consistency
+strash
+dch -f
+if
+mfs2
+
+# Technology mapping with timing focus
+map -B 0.8 -M 0.8 -A 0.8 -F 0.8 -S 0.8 -C 0.8 -Q 0.8 -R 0.8 -T 0.8 -W 0.8 -X 0.8 -Y 0.8 -Z 0.8
+
+# Additional timing optimizations
+strash
+dch -f
+if
+mfs2
+
+# Final optimization pass
+strash
+ifraig
+scorr
+dc2
+dch -f
+if
+mfs2
+
+# Write optimized result
+write_verilog

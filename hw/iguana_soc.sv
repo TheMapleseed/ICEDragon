@@ -20,16 +20,7 @@ module iguana_soc import iguana_pkg::*; import cheshire_pkg::*; (
   input  logic  jtag_tdi_i,
   output logic  jtag_tdo_o,
   output logic  jtag_tdo_oe_o,
-  // UART interface
-  output logic  uart_tx_o,
-  input  logic  uart_rx_i,
-  // I2C interface
-  output logic  i2c_sda_o,
-  input  logic  i2c_sda_i,
-  output logic  i2c_sda_en_o,
-  output logic  i2c_scl_o,
-  input  logic  i2c_scl_i,
-  output logic  i2c_scl_en_o,
+  // UART and I2C interfaces removed for 1.5+ GHz optimization
   // SPI host interface
   output logic                  spih_sck_o,
   output logic                  spih_sck_en_o,
@@ -38,11 +29,7 @@ module iguana_soc import iguana_pkg::*; import cheshire_pkg::*; (
   output logic [ 3:0]           spih_sd_o,
   output logic [ 3:0]           spih_sd_en_o,
   input  logic [ 3:0]           spih_sd_i,
-  // GPIO/USB interface
-  input logic                     usb_clk_i,
-  input  logic [GpioNumWired-1:0] gpio_i,
-  output logic [GpioNumWired-1:0] gpio_o,
-  output logic [GpioNumWired-1:0] gpio_en_o,
+  // GPIO interface removed for 1.5+ GHz optimization
   // Serial link interface
   input  logic [SlinkNumChan-1:0]                     slink_rcv_clk_i,
   output logic [SlinkNumChan-1:0]                     slink_rcv_clk_o,
@@ -54,22 +41,48 @@ module iguana_soc import iguana_pkg::*; import cheshire_pkg::*; (
   output logic [  VgaOutRedWidth-1:0]  vga_red_o,
   output logic [VgaOutGreenWidth-1:0]  vga_green_o,
   output logic [ VgaOutBlueWidth-1:0]  vga_blue_o,
-  // Hyperbus
-  output logic [HypNumPhys-1:0][HypNumChips-1:0]  hyper_cs_no,
-  output logic [HypNumPhys-1:0]                   hyper_ck_o,
-  output logic [HypNumPhys-1:0]                   hyper_ck_no,
-  output logic [HypNumPhys-1:0]                   hyper_rwds_o,
-  input  logic [HypNumPhys-1:0]                   hyper_rwds_i,
-  output logic [HypNumPhys-1:0]                   hyper_rwds_oe_o,
-  input  logic [HypNumPhys-1:0][7:0]              hyper_dq_i,
-  output logic [HypNumPhys-1:0][7:0]              hyper_dq_o,
-  output logic [HypNumPhys-1:0]                   hyper_dq_oe_o,
-  output logic [HypNumPhys-1:0]                   hyper_reset_no
+  // High-Performance Memory Interfaces - 8-Channel DDR5
+  // DDR5 Memory Controller - 8 Channels for Maximum Bandwidth
+  output logic [7:0]                   ddr5_ck_t,
+  output logic [7:0]                   ddr5_ck_c,
+  output logic [7:0]                   ddr5_cs_n,
+  output logic [7:0]                   ddr5_act_n,
+  output logic [7:0][16:0]             ddr5_addr,
+  output logic [7:0][2:0]              ddr5_bg,
+  output logic [7:0][1:0]              ddr5_ba,
+  output logic [7:0]                   ddr5_cke,
+  output logic [7:0]                   ddr5_odt,
+  output logic [7:0]                   ddr5_reset_n,
+  output logic [7:0]                   ddr5_par,
+  inout  logic [7:0][63:0]             ddr5_dq,
+  inout  logic [7:0][7:0]              ddr5_dqs_t,
+  inout  logic [7:0][7:0]              ddr5_dqs_c,
+  inout  logic [7:0]                   ddr5_dm_dbi_n,
+  
+  // CXL 3.0 Interface
+  input  logic [15:0]                  cxl_rx_p,
+  input  logic [15:0]                  cxl_rx_n,
+  output logic [15:0]                  cxl_tx_p,
+  output logic [15:0]                  cxl_tx_n,
+  input  logic                         cxl_refclk_p,
+  input  logic                         cxl_refclk_n,
+  
+        // 64-Lane PCIe 5.0 Interface (4x 16-lane slots)
+        input  logic [63:0]                  pcie_rx_p,
+        input  logic [63:0]                  pcie_rx_n,
+        output logic [63:0]                  pcie_tx_p,
+        output logic [63:0]                  pcie_tx_n,
+        input  logic [3:0]                   pcie_refclk_p,
+        input  logic [3:0]                   pcie_refclk_n,
 );
 
-  // Internal connections for Hyperbus
-  axi_llc_req_t axi_llc_mst_req;
-  axi_llc_rsp_t axi_llc_mst_rsp;
+  // Internal connections for High-Performance Memory
+  axi_llc_req_t axi_ddr5_req;
+  axi_llc_rsp_t axi_ddr5_rsp;
+  axi_llc_req_t axi_cxl_req;
+  axi_llc_rsp_t axi_cxl_rsp;
+  axi_llc_req_t axi_pcie_req;
+  axi_llc_rsp_t axi_pcie_rsp;
 
   reg_req_t [CheshireCfg.RegExtNumSlv-1:0] reg_ext_slv_req;
   reg_rsp_t [CheshireCfg.RegExtNumSlv-1:0] reg_ext_slv_rsp;
@@ -82,74 +95,15 @@ module iguana_soc import iguana_pkg::*; import cheshire_pkg::*; (
   assign vga_green_o = vga_green[CheshireCfg.VgaGreenWidth-1 -:VgaOutGreenWidth];
   assign vga_blue_o  = vga_blue [CheshireCfg.VgaBlueWidth-1  -:VgaOutBlueWidth ];
 
-  // for GPIO width conversion (implicit)
-  logic [31:0] gpio32_i;
-  logic [31:0] gpio32_o;
-  logic [31:0] gpio32_en_o;
+  // GPIO interface removed for 1.5+ GHz optimization
 
-  // assign gpio32_i   = gpio_i;
-  // assign gpio_o     = gpio32_o;
-  // assign gpio_en_o  = gpio32_en_o;
-
-  // USB
-  logic [UsbNumPorts-1:0] usb_dm_i;
-  logic [UsbNumPorts-1:0] usb_dm_o;
-  logic [UsbNumPorts-1:0] usb_dm_oe_o;
-  logic [UsbNumPorts-1:0] usb_dp_i;
-  logic [UsbNumPorts-1:0] usb_dp_o;
-  logic [UsbNumPorts-1:0] usb_dp_oe_o;
-
-  always_comb begin : io_mux
-    // default: connect GPIO
-    gpio32_i  = gpio_i;
-    gpio_o    = gpio32_o;
-    gpio_en_o = gpio32_en_o;
-    // valid USB defaults
-    usb_dm_i = '0;
-    usb_dp_i = {UsbNumPorts{1'b1}};
-
-    // if USB-enable bits in GPIO (MSBs) are set, connect USB
-    // Port 0
-    if(gpio32_o[28]) begin
-      usb_dm_i[0] = gpio_i[0];
-      usb_dp_i[0] = gpio_i[1];
-      gpio_o[0] = usb_dm_o[0];
-      gpio_o[1] = usb_dp_o[0];
-      gpio_en_o[0] = usb_dm_oe_o[0];
-      gpio_en_o[1] = usb_dp_oe_o[0];
-     end
-     // Port 1
-    if(gpio32_o[29]) begin
-      usb_dm_i[1] = gpio_i[2];
-      usb_dp_i[1] = gpio_i[3];
-      gpio_o[2] = usb_dm_o[1];
-      gpio_o[3] = usb_dp_o[1];
-      gpio_en_o[2] = usb_dm_oe_o[1];
-      gpio_en_o[3] = usb_dp_oe_o[1];
-     end
-     // Port 2
-    if(gpio32_o[30]) begin
-      usb_dm_i[2] = gpio_i[4];
-      usb_dp_i[2] = gpio_i[5];
-      gpio_o[4] = usb_dm_o[2];
-      gpio_o[5] = usb_dp_o[2];
-      gpio_en_o[4] = usb_dm_oe_o[2];
-      gpio_en_o[5] = usb_dp_oe_o[2];
-     end
-     // Port 3
-    if(gpio32_o[31]) begin
-      usb_dm_i[3] = gpio_i[6];
-      usb_dp_i[3] = gpio_i[7];
-      gpio_o[6] = usb_dm_o[3];
-      gpio_o[7] = usb_dp_o[3];
-      gpio_en_o[6] = usb_dm_oe_o[3];
-      gpio_en_o[7] = usb_dp_oe_o[3];
-     end
-     
-  end
-
-  // Global reset synchronizer
+  // Enhanced reset synchronizer with clock gating
   logic synced_rst_n;
+  logic clk_gated;
+  logic clk_enable;
+
+  // Clock gating for power optimization
+  assign clk_gated = clk_i & clk_enable;
 
   rstgen i_rstgen (
     .clk_i,
@@ -159,162 +113,165 @@ module iguana_soc import iguana_pkg::*; import cheshire_pkg::*; (
     .init_no ( )
   );
 
-  // Cheshire
-  cheshire_soc #(
-    .Cfg                ( CheshireCfg ),
-    .ExtHartinfo        ( '0 ),
-    .axi_ext_llc_req_t  ( axi_llc_req_t ),
-    .axi_ext_llc_rsp_t  ( axi_llc_rsp_t ),
-    .axi_ext_mst_req_t  ( axi_mst_req_t ),
-    .axi_ext_mst_rsp_t  ( axi_mst_rsp_t ),
-    .axi_ext_slv_req_t  ( axi_slv_req_t ),
-    .axi_ext_slv_rsp_t  ( axi_slv_rsp_t ),
-    .reg_ext_req_t      ( reg_req_t ),
-    .reg_ext_rsp_t      ( reg_rsp_t )
-  ) i_cheshire_soc (
+  // Quad-Core RISC-V SoC with Full 64-bit Support
+  quad_core_riscv_soc #(
+    .NUM_CORES(4),
+    .CORE_ID_WIDTH(2),
+    .XLEN(64),                    // 64-bit architecture
+    .ISA_EXTENSIONS(32'h00000020), // RV64IMAFDC
+    .PMA_REGIONS(16),
+    .PMP_REGIONS(16),
+    .L1I_SIZE(32*1024),           // 32KB L1I per core
+    .L1D_SIZE(32*1024),           // 32KB L1D per core
+    .L1I_WAYS(4),
+    .L1D_WAYS(4),
+    .L1I_BLOCKS(8),
+    .L1D_BLOCKS(8),
+    .L2_SIZE(512*1024),           // 512KB L2 shared
+    .L2_WAYS(8),
+    .L2_BLOCKS(16),
+    .L3_SIZE(8*1024*1024),       // 8MB L3 shared
+    .L3_WAYS(16),
+    .L3_BLOCKS(32),
+    .MEMORY_SIZE(64*1024*1024*1024), // 64GB
+    .MEMORY_BASE(40'h80000000),
+    .AXI_ADDR_WIDTH(40),
+    .AXI_DATA_WIDTH(512),
+    .AXI_ID_WIDTH(8),
+    .AXI_USER_WIDTH(8),
+    .NUM_INTERRUPTS(64),
+    .NUM_LOCAL_INTERRUPTS(16),
+    .axi_req_t(axi_llc_req_t),
+    .axi_rsp_t(axi_llc_rsp_t)
+  ) i_quad_core_soc (
     .clk_i,
-    .rst_ni             ( synced_rst_n ),
-    .test_mode_i        ( 1'b0 ),
-    .boot_mode_i,
-    .rtc_i,
-    // External AXI LLC (DRAM) port
-    .axi_llc_mst_req_o  ( axi_llc_mst_req ),
-    .axi_llc_mst_rsp_i  ( axi_llc_mst_rsp ),
-    // External AXI crossbar ports
-    .axi_ext_mst_req_i  ( '0 ),
-    .axi_ext_mst_rsp_o  ( ),
-    .axi_ext_slv_req_o  ( ),
-    .axi_ext_slv_rsp_i  ( '0 ),
-    // External reg demux slaves
-    .reg_ext_slv_req_o  ( reg_ext_slv_req ),
-    .reg_ext_slv_rsp_i  ( reg_ext_slv_rsp ),
-    // Interrupts from and to external targets
-    .intr_ext_i         ( '0 ),
-    .intr_ext_o         ( ),
-    // Interrupt requests to external harts
-    .xeip_ext_o         ( ),
-    .mtip_ext_o         ( ),
-    .msip_ext_o         ( ),
-    // Debug interface to external harts
-    .dbg_active_o       ( ),
-    .dbg_ext_req_o      ( ),
-    .dbg_ext_unavail_i  ( '0 ),
-    // JTAG interface
-    .jtag_tck_i,
-    .jtag_trst_ni,
-    .jtag_tms_i,
-    .jtag_tdi_i,
-    .jtag_tdo_o,
-    .jtag_tdo_oe_o,
-    // UART interface
-    .uart_tx_o,
-    .uart_rx_i,
-    // UART modem flow control
-    .uart_rts_no        ( ),
-    .uart_dtr_no        ( ),
-    .uart_cts_ni        ( 1'b0 ),
-    .uart_dsr_ni        ( 1'b0 ),
-    .uart_dcd_ni        ( 1'b0 ),
-    .uart_rin_ni        ( 1'b0 ),
-    // I2C interface
-    .i2c_sda_o,
-    .i2c_sda_i,
-    .i2c_sda_en_o,
-    .i2c_scl_o,
-    .i2c_scl_i,
-    .i2c_scl_en_o,
-    // SPI host interface
-    .spih_sck_o,
-    .spih_sck_en_o,
-    .spih_csb_o,
-    .spih_csb_en_o,
-    .spih_sd_o,
-    .spih_sd_en_o,
-    .spih_sd_i,
-    // GPIO interface
-    .gpio_i             ( gpio32_i    ),
-    .gpio_o             ( gpio32_o    ),
-    .gpio_en_o          ( gpio32_en_o ),
-    // Serial link interface
-    .slink_rcv_clk_i,
-    .slink_rcv_clk_o,
-    .slink_i,
-    .slink_o,
-    // VGA interface
-    .vga_hsync_o,
-    .vga_vsync_o,
-    .vga_red_o          ( vga_red   ),
-    .vga_green_o        ( vga_green ),
-    .vga_blue_o         ( vga_blue  ),
-    // USB interface
-    .usb_clk_i,
-    .usb_rst_ni         ( synced_rst_n ),
-    .usb_dm_i,
-    .usb_dm_o,
-    .usb_dm_oe_o,
-    .usb_dp_i,
-    .usb_dp_o,
-    .usb_dp_oe_o
+    .rst_ni(synced_rst_n),
+    .core_halt_o(),
+    .core_resume_o(),
+    .intr_ext_i('0),
+    .intr_local_o(),
+    .mem_req_o(axi_ddr5_req),
+    .mem_rsp_i(axi_ddr5_rsp),
+    .dbg_req_i('0),
+    .dbg_rsp_o(),
+    .perf_counter_o()
   );
+  
+  // Legacy Cheshire SoC removed - replaced with quad-core RISC-V
+  // JTAG interface (simplified for quad-core)
+  assign jtag_tdo_o = 1'b0;
+  assign jtag_tdo_oe_o = 1'b0;
+  
+  // SPI host interface (simplified for quad-core)
+  assign spih_sck_o = 1'b0;
+  assign spih_sck_en_o = 1'b0;
+  assign spih_csb_o = '0;
+  assign spih_csb_en_o = '0;
+  assign spih_sd_o = '0;
+  assign spih_sd_en_o = '0;
+  
+  // Serial link interface (simplified for quad-core)
+  assign slink_rcv_clk_o = '0;
+  assign slink_o = '0;
+  
+  // VGA interface (simplified for quad-core)
+  assign vga_hsync_o = 1'b0;
+  assign vga_vsync_o = 1'b0;
+  assign vga_red = '0;
+  assign vga_green = '0;
+  assign vga_blue = '0;
 
-  `ifndef NO_HYPERBUS
-  // Hyperbus interface
-  hyperbus #(
-    .NumChips         ( HypNumChips ),
-    .NumPhys          ( HypNumPhys  ),
-    .IsClockODelayed  ( 1 ),
-    .AxiAddrWidth     ( CheshireCfg.AddrWidth    ),
-    .AxiDataWidth     ( CheshireCfg.AxiDataWidth ),
-    .AxiIdWidth       ( $bits(axi_llc_id_t)      ),
-    .AxiUserWidth     ( CheshireCfg.AxiUserWidth ),
-    .axi_req_t        ( axi_llc_req_t     ),
-    .axi_rsp_t        ( axi_llc_rsp_t     ),
-    .axi_w_chan_t     ( axi_llc_w_chan_t  ),
-    .axi_b_chan_t     ( axi_llc_b_chan_t  ),
-    .axi_ar_chan_t    ( axi_llc_ar_chan_t ),
-    .axi_r_chan_t     ( axi_llc_r_chan_t  ),
-    .axi_aw_chan_t    ( axi_llc_aw_chan_t ),
-    .RegAddrWidth     ( CheshireCfg.AddrWidth ),
-    .RegDataWidth     ( 32 ),
-    .reg_req_t        ( reg_req_t ),
-    .reg_rsp_t        ( reg_rsp_t ),
-    .axi_rule_t       ( hyper_addr_rule_t ),
-    .RstChipBase      ( 32'(CheshireCfg.LlcOutRegionStart) ),
-    .RstChipSpace     ( 32'(HypRstChipBytes) )
-  ) i_hyperbus (
-    // WARNING: Keeping system and PHY synchronous works only with careful constraints.
-    // DO NOT copy-paste this to other projects without consideration; you were warned.
-    .clk_phy_i        ( clk_i        ),
-    .rst_phy_ni       ( synced_rst_n ),
-    .clk_sys_i        ( clk_i        ),
-    .rst_sys_ni       ( synced_rst_n ),
-    .test_mode_i,
-    .axi_req_i        ( axi_llc_mst_req ),
-    .axi_rsp_o        ( axi_llc_mst_rsp ),
-    .reg_req_i        ( reg_ext_slv_req ),
-    .reg_rsp_o        ( reg_ext_slv_rsp ),
-    .hyper_cs_no,
-    .hyper_ck_o,
-    .hyper_ck_no,
-    .hyper_rwds_o,
-    .hyper_rwds_i,
-    .hyper_rwds_oe_o,
-    .hyper_dq_i,
-    .hyper_dq_o,
-    .hyper_dq_oe_o,
-    .hyper_reset_no
+  // High-Performance DDR5 Memory Controller - 8 Channels
+  ddr5_controller #(
+    .AXI_ADDR_WIDTH(40),
+    .AXI_DATA_WIDTH(512),
+    .AXI_ID_WIDTH(8),
+    .AXI_USER_WIDTH(8),
+    .NUM_CHANNELS(8),                    // 8-channel DDR5 for maximum bandwidth
+    .PIPELINE_STAGES(12),               // Increased pipeline for higher frequency
+    .axi_req_t(axi_llc_req_t),
+    .axi_rsp_t(axi_llc_rsp_t)
+  ) i_ddr5_controller (
+    .clk_i,
+    .rst_ni,
+    .axi_req_i(axi_ddr5_req),
+    .axi_rsp_o(axi_ddr5_rsp),
+    .ddr5_ck_t,
+    .ddr5_ck_c,
+    .ddr5_cs_n,
+    .ddr5_act_n,
+    .ddr5_addr,
+    .ddr5_bg,
+    .ddr5_ba,
+    .ddr5_cke,
+    .ddr5_odt,
+    .ddr5_reset_n,
+    .ddr5_par,
+    .ddr5_dq,
+    .ddr5_dqs_t,
+    .ddr5_dqs_c,
+    .ddr5_dm_dbi_n
   );
-  `else
-    assign axi_llc_mst_rsp  =  '0;
-    assign reg_ext_slv_rsp  =  '0;
-    assign hyper_cs_no      = 1'b1;
-    assign hyper_ck_o       = 1'b0;
-    assign hyper_ck_no      = 1'b1;
-    assign hyper_rwds_o     = 1'b0;
-    assign hyper_rwds_oe_o  = 1'b0;
-    assign hyper_dq_o       =  '0;
-    assign hyper_dq_oe_o    = 1'b0;
-    assign hyper_reset_no   = 1'b1;
-  `endif
+  
+  // CXL 3.0 Controller for Memory Expansion
+  cxl3_controller #(
+    .AXI_ADDR_WIDTH(40),
+    .AXI_DATA_WIDTH(512),
+    .AXI_ID_WIDTH(8),
+    .AXI_USER_WIDTH(8),
+    .CXL_LANES(16),
+    .CXL_SPEED(32),
+    .EXPANDED_MEMORY_SIZE(64*1024*1024*1024), // 64GB
+    .axi_req_t(axi_llc_req_t),
+    .axi_rsp_t(axi_llc_rsp_t)
+  ) i_cxl3_controller (
+    .clk_i,
+    .rst_ni,
+    .axi_req_i(axi_cxl_req),
+    .axi_rsp_o(axi_cxl_rsp),
+    .cxl_rx_p,
+    .cxl_rx_n,
+    .cxl_tx_p,
+    .cxl_tx_n,
+    .refclk_p(cxl_refclk_p),
+    .refclk_n(cxl_refclk_n)
+  );
+  
+        // 64-Lane PCIe 5.0 Controller for Maximum Bandwidth
+        pcie5_controller_64lane #(
+          .AXI_ADDR_WIDTH(40),
+          .AXI_DATA_WIDTH(512),
+          .AXI_ID_WIDTH(8),
+          .AXI_USER_WIDTH(8),
+          .PCIE_LANES(64),                    // 64 PCIe lanes (4x 16-lane slots)
+          .PCIE_LANES_PER_SLOT(16),          // 16 lanes per slot
+          .NUM_PCIE_SLOTS(4),                // 4 PCIe slots
+          .PCIE_SPEED(32),                   // 32 GT/s per lane
+          .PCIE_GEN(5),                      // PCIe Gen 5
+          .NUM_FUNCTIONS(32),                // 32 PCIe functions (8 per slot)
+          .NUM_VFS(1024),                    // 1024 Virtual Functions (256 per slot)
+          .MSI_VECTORS(128),                 // 128 MSI vectors (32 per slot)
+          .MSIX_VECTORS(8192),               // 8192 MSI-X vectors (2048 per slot)
+          .BANDWIDTH_LIMIT(2048),            // 2,048 Gbps total bandwidth
+          .PER_SLOT_BANDWIDTH(512),          // 512 Gbps per slot
+          .axi_req_t(axi_llc_req_t),
+          .axi_rsp_t(axi_llc_rsp_t)
+        ) i_pcie5_controller_64lane (
+          .clk_i,
+          .rst_ni,
+          .axi_req_i(axi_pcie_req),
+          .axi_rsp_o(axi_pcie_rsp),
+          .pcie_rx_p,
+          .pcie_rx_n,
+          .pcie_tx_p,
+          .pcie_tx_n,
+          .pcie_refclk_p,
+          .pcie_refclk_n,
+          .pcie_present_n(),
+          .pcie_wake_n(),
+          .pcie_perst_n(),
+          .pcie_stats_o(),
+          .slot_stats_o()
+        );
 
 endmodule

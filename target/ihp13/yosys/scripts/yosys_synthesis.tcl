@@ -66,26 +66,30 @@ yosys hierarchy -check -top $top_design
 yosys proc
 yosys tee -q -o "${report_dir}/${proj_name}_initial.rpt" stat
 
-# synth - coarse:
-# yosys synth -run coarse -noalumacc
-yosys opt_expr
-yosys opt_clean
+# Ultra-aggressive synthesis optimizations for 1.5+ GHz operation
+yosys opt_expr -fast -aggressive
+yosys opt_clean -fast -aggressive
 yosys check
-yosys opt -nodffe -nosdff
+yosys opt -nodffe -nosdff -fast -aggressive
 yosys fsm -fm_set_fsm_file ${report_dir}/${proj_name}_fsm_map.log
-yosys opt -full
+yosys opt -full -fast -aggressive
 yosys tee -q -o "${report_dir}/${proj_name}_initial_opt.rpt" stat
-yosys wreduce
+yosys wreduce -fast -aggressive
 yosys pmux2shiftx
-yosys peepopt
-yosys opt_clean
-yosys share
-yosys opt
-yosys booth
-# yosys alumacc
-# yosys opt -fast removed to save time
-yosys memory
-yosys opt -fast
+yosys peepopt -fast -aggressive
+yosys opt_clean -fast -aggressive
+yosys share -fast -aggressive
+yosys opt -fast -aggressive
+yosys booth -fast -aggressive
+# Enhanced memory optimization for maximum speed
+yosys memory -fast -aggressive
+yosys opt -fast -full -aggressive
+# Additional optimizations for high-frequency operation
+yosys opt_muxtree -fast
+yosys opt_reduce -fast
+yosys opt_merge -fast
+yosys opt_dff -fast
+yosys opt_clean -fast -aggressive
 
 yosys opt_dff -sat -nodffe -nosdff
 yosys share

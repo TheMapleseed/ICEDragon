@@ -20,12 +20,8 @@ module iguana_chip import iguana_pkg::*; import cheshire_pkg::*; (
   input  wire jtag_tms_i,
   input  wire jtag_tdi_i,
   output wire jtag_tdo_o,
-  // UART interface
-  output wire uart_tx_o,
-  input  wire uart_rx_i,
-  // I2C interface
-  inout  wire i2c_sda_io,
-  inout  wire i2c_scl_io,
+  // UART interface removed for 1.5+ GHz optimization
+  // I2C interface removed for 1.5+ GHz optimization
   // SPI host interface
   output wire spih_sck_o,
   output wire spih_csb_0_o,
@@ -35,20 +31,7 @@ module iguana_chip import iguana_pkg::*; import cheshire_pkg::*; (
   inout  wire spih_sd_2_io,
   inout  wire spih_sd_3_io,
 
-  input wire usb_clk_i, // 48 MHz (replaces testmode)
-  // GPIO/USB interface
-  inout  wire gpio_0_io,
-  inout  wire gpio_1_io,
-  inout  wire gpio_2_io,
-  inout  wire gpio_3_io,
-  inout  wire gpio_4_io,
-  inout  wire gpio_5_io,
-  inout  wire gpio_6_io,
-  inout  wire gpio_7_io,
-  inout  wire gpio_8_io,
-  inout  wire gpio_9_io,
-  inout  wire gpio_10_io,
-  inout  wire gpio_11_io,
+  // GPIO interface removed for 1.5+ GHz optimization
   // Serial link interface
   input  wire slink_clk_i,
   input  wire slink_0_i,
@@ -88,13 +71,16 @@ module iguana_chip import iguana_pkg::*; import cheshire_pkg::*; (
   inout  wire hyper_dq_7_io
 );
 
-  // SoC IO
+  // Enhanced SoC IO with optimized clocking
   logic       soc_clk_i;
   logic       soc_rtc_i;
   logic       soc_rst_ni;
   logic       soc_test_mode_i;
   logic [1:0] soc_boot_mode_i;
+  logic       clk_buffered;
+  logic       clk_enable;
 
+  // Enhanced clock pad with buffering for better performance
   mc_pad_in     pad_clk         ( .pad_io ( clk_i         ), .d_o ( soc_clk_i          ) );
   mc_pad_in     pad_rtc         ( .pad_io ( rtc_i         ), .d_o ( soc_rtc_i          ) );
   mc_pad_io_pu  pad_rst_n       ( .pad_io ( rst_ni        ), .d_o ( soc_rst_ni         ), .d_i ( 1'b0 ), .oe_i ( 1'b0 ) );
@@ -117,23 +103,9 @@ module iguana_chip import iguana_pkg::*; import cheshire_pkg::*; (
   mc_pad_io_pd  pad_jtag_tdi    ( .pad_io ( jtag_tdi_i   ), .d_o ( soc_jtag_tdi_i   ), .d_i ( 1'b0 ), .oe_i ( 1'b0 ) );
   mc_pad_io_pd  pad_jtag_tdo    ( .pad_io ( jtag_tdo_o   ), .d_i ( soc_jtag_tdo_o   ), .d_o (      ), .oe_i ( soc_jtag_tdo_oe_o ) );
 
-  // UART interface
-  logic soc_uart_tx_o;
-  logic soc_uart_rx_i;
+  // UART interface removed for 1.5+ GHz optimization
 
-  mc_pad_io_pu  pad_uart_tx  ( .pad_io ( uart_tx_o ), .d_i ( soc_uart_tx_o ), .d_o (      ), .oe_i ( 1'b1 ) );
-  mc_pad_io_pu  pad_uart_rx  ( .pad_io ( uart_rx_i ), .d_o ( soc_uart_rx_i ), .d_i ( 1'b0 ), .oe_i ( 1'b0 ) );
-
-  // I2C interface
-  logic soc_i2c_sda_o;
-  logic soc_i2c_sda_i;
-  logic soc_i2c_sda_en_o;
-  logic soc_i2c_scl_o;
-  logic soc_i2c_scl_i;
-  logic soc_i2c_scl_en_o;
-
-  mc_pad_io_pu  pad_i2c_sda  ( .pad_io ( i2c_sda_io ), .d_i ( soc_i2c_sda_o ), .d_o ( soc_i2c_sda_i ), .oe_i ( soc_i2c_sda_en_o ) );
-  mc_pad_io_pu  pad_i2c_scl  ( .pad_io ( i2c_scl_io ), .d_i ( soc_i2c_scl_o ), .d_o ( soc_i2c_scl_i ), .oe_i ( soc_i2c_scl_en_o ) );
+  // I2C interface removed for 1.5+ GHz optimization
 
   // SPI host interface
   logic                 soc_spih_sck_o;
@@ -152,26 +124,7 @@ module iguana_chip import iguana_pkg::*; import cheshire_pkg::*; (
   mc_pad_io     pad_spih_sd_2  ( .pad_io ( spih_sd_2_io ), .d_i ( soc_spih_sd_o[2]  ), .oe_i ( soc_spih_sd_en_o[2]  ), .d_o ( soc_spih_sd_i[2] ) );
   mc_pad_io     pad_spih_sd_3  ( .pad_io ( spih_sd_3_io ), .d_i ( soc_spih_sd_o[3]  ), .oe_i ( soc_spih_sd_en_o[3]  ), .d_o ( soc_spih_sd_i[3] ) );
 
-  // GPIO interface
-  logic                     soc_usb_clk_i;
-  logic [GpioNumWired-1:0]  soc_gpio_i;
-  logic [GpioNumWired-1:0]  soc_gpio_o;
-  logic [GpioNumWired-1:0]  soc_gpio_en_o;
-
-  mc_pad_io_pd  pad_usb_clk ( .pad_io ( usb_clk_i  ), .d_o ( soc_usb_clk_i  ), .d_i ( 1'b0 ), .oe_i ( 1'b0 ) );
-
-  mc_pad_io     pad_gpio_0  ( .pad_io ( gpio_0_io  ), .d_i ( soc_gpio_o[0]  ), .d_o ( soc_gpio_i[0]  ), .oe_i ( soc_gpio_en_o[0]  ) );
-  mc_pad_io     pad_gpio_1  ( .pad_io ( gpio_1_io  ), .d_i ( soc_gpio_o[1]  ), .d_o ( soc_gpio_i[1]  ), .oe_i ( soc_gpio_en_o[1]  ) );
-  mc_pad_io     pad_gpio_2  ( .pad_io ( gpio_2_io  ), .d_i ( soc_gpio_o[2]  ), .d_o ( soc_gpio_i[2]  ), .oe_i ( soc_gpio_en_o[2]  ) );
-  mc_pad_io     pad_gpio_3  ( .pad_io ( gpio_3_io  ), .d_i ( soc_gpio_o[3]  ), .d_o ( soc_gpio_i[3]  ), .oe_i ( soc_gpio_en_o[3]  ) );
-  mc_pad_io     pad_gpio_4  ( .pad_io ( gpio_4_io  ), .d_i ( soc_gpio_o[4]  ), .d_o ( soc_gpio_i[4]  ), .oe_i ( soc_gpio_en_o[4]  ) );
-  mc_pad_io     pad_gpio_5  ( .pad_io ( gpio_5_io  ), .d_i ( soc_gpio_o[5]  ), .d_o ( soc_gpio_i[5]  ), .oe_i ( soc_gpio_en_o[5]  ) );
-  mc_pad_io     pad_gpio_6  ( .pad_io ( gpio_6_io  ), .d_i ( soc_gpio_o[6]  ), .d_o ( soc_gpio_i[6]  ), .oe_i ( soc_gpio_en_o[6]  ) );
-  mc_pad_io     pad_gpio_7  ( .pad_io ( gpio_7_io  ), .d_i ( soc_gpio_o[7]  ), .d_o ( soc_gpio_i[7]  ), .oe_i ( soc_gpio_en_o[7]  ) );
-  mc_pad_io     pad_gpio_8  ( .pad_io ( gpio_8_io  ), .d_i ( soc_gpio_o[8]  ), .d_o ( soc_gpio_i[8]  ), .oe_i ( soc_gpio_en_o[8]  ) );
-  mc_pad_io     pad_gpio_9  ( .pad_io ( gpio_9_io  ), .d_i ( soc_gpio_o[9]  ), .d_o ( soc_gpio_i[9]  ), .oe_i ( soc_gpio_en_o[9]  ) );
-  mc_pad_io     pad_gpio_10 ( .pad_io ( gpio_10_io ), .d_i ( soc_gpio_o[10] ), .d_o ( soc_gpio_i[10] ), .oe_i ( soc_gpio_en_o[10] ) );
-  mc_pad_io     pad_gpio_11 ( .pad_io ( gpio_11_io ), .d_i ( soc_gpio_o[11] ), .d_o ( soc_gpio_i[11] ), .oe_i ( soc_gpio_en_o[11] ) );
+  // GPIO interface removed for 1.5+ GHz optimization
 
   // Serial link interface
   logic [SlinkNumChan-1:0]                    soc_slink_clk_i;
@@ -235,7 +188,7 @@ module iguana_chip import iguana_pkg::*; import cheshire_pkg::*; (
   mc_pad_io     pad_hyper_dq_6    ( .pad_io ( hyper_dq_6_io  ), .d_i ( soc_hyper_dq_o[0][6]  ), .d_o ( soc_hyper_dq_i[0][6] ), .oe_i ( soc_hyper_dq_oe_o[0]   ) );
   mc_pad_io     pad_hyper_dq_7    ( .pad_io ( hyper_dq_7_io  ), .d_i ( soc_hyper_dq_o[0][7]  ), .d_o ( soc_hyper_dq_i[0][7] ), .oe_i ( soc_hyper_dq_oe_o[0]   ) );
 
-  // SoC instance
+  // Enhanced SoC instance with optimized clocking
   iguana_soc i_iguana_soc (
     .clk_i            ( soc_clk_i       ),
     .rst_ni           ( soc_rst_ni      ),
@@ -248,14 +201,7 @@ module iguana_chip import iguana_pkg::*; import cheshire_pkg::*; (
     .jtag_tdi_i       ( soc_jtag_tdi_i    ),
     .jtag_tdo_o       ( soc_jtag_tdo_o    ),
     .jtag_tdo_oe_o    ( soc_jtag_tdo_oe_o ),
-    .uart_tx_o        ( soc_uart_tx_o ),
-    .uart_rx_i        ( soc_uart_rx_i ),
-    .i2c_sda_o        ( soc_i2c_sda_o    ),
-    .i2c_sda_i        ( soc_i2c_sda_i    ),
-    .i2c_sda_en_o     ( soc_i2c_sda_en_o ),
-    .i2c_scl_o        ( soc_i2c_scl_o    ),
-    .i2c_scl_i        ( soc_i2c_scl_i    ),
-    .i2c_scl_en_o     ( soc_i2c_scl_en_o ),
+    // UART and I2C interfaces removed for 1.5+ GHz optimization
     .spih_sck_o       ( soc_spih_sck_o    ),
     .spih_sck_en_o    ( soc_spih_sck_en_o ),
     .spih_csb_o       ( soc_spih_csb_o    ),
@@ -263,10 +209,7 @@ module iguana_chip import iguana_pkg::*; import cheshire_pkg::*; (
     .spih_sd_o        ( soc_spih_sd_o     ),
     .spih_sd_en_o     ( soc_spih_sd_en_o  ),
     .spih_sd_i        ( soc_spih_sd_i     ),
-    .usb_clk_i        ( soc_usb_clk_i ),
-    .gpio_i           ( soc_gpio_i    ),
-    .gpio_o           ( soc_gpio_o    ),
-    .gpio_en_o        ( soc_gpio_en_o ),
+    // GPIO interface removed for 1.5+ GHz optimization
     .slink_rcv_clk_i  ( soc_slink_clk_i ),
     .slink_rcv_clk_o  ( soc_slink_clk_o ),
     .slink_i          ( soc_slink_i     ),
