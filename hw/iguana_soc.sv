@@ -113,37 +113,35 @@ module iguana_soc import iguana_pkg::*; import cheshire_pkg::*; (
     .init_no ( )
   );
 
-  // Quad-Core RISC-V SoC with Full 64-bit Support
-  quad_core_riscv_soc #(
-    .NUM_CORES(4),
-    .CORE_ID_WIDTH(2),
-    .XLEN(64),                    // 64-bit architecture
+  // Unified ICEDRAGON SoC with Modular Architecture
+  unified_icedragon_soc #(
+    .NUM_CORES(32),
+    .NUM_NODES(1),
+    .CORES_PER_NODE(32),
+    .CORE_ID_WIDTH(5),
+    .NODE_ID_WIDTH(1),
+    .XLEN(64),
     .ISA_EXTENSIONS(32'h00000020), // RV64IMAFDC
-    .PMA_REGIONS(16),
-    .PMP_REGIONS(16),
-    .L1I_SIZE(32*1024),           // 32KB L1I per core
-    .L1D_SIZE(32*1024),           // 32KB L1D per core
-    .L1I_WAYS(4),
-    .L1D_WAYS(4),
-    .L1I_BLOCKS(8),
-    .L1D_BLOCKS(8),
-    .L2_SIZE(512*1024),           // 512KB L2 shared
-    .L2_WAYS(8),
-    .L2_BLOCKS(16),
-    .L3_SIZE(8*1024*1024),       // 8MB L3 shared
-    .L3_WAYS(16),
-    .L3_BLOCKS(32),
-    .MEMORY_SIZE(64*1024*1024*1024), // 64GB
-    .MEMORY_BASE(40'h80000000),
+    .L1I_SIZE(256*1024),           // 256KB L1I per core
+    .L1D_SIZE(256*1024),           // 256KB L1D per core
+    .L1_WAYS(8),
+    .L1_BLOCKS(16),
+    .L2_SIZE(32*1024*1024),        // 32MB L2 per node
+    .L2_WAYS(16),
+    .L2_BLOCKS(32),
+    .L3_SIZE(128*1024*1024),       // 128MB L3 shared
+    .L3_WAYS(32),
+    .L3_BLOCKS(64),
+    .NOC_DATA_WIDTH(512),
+    .NOC_ADDR_WIDTH(40),
+    .NOC_ROUTER_STAGES(3),
     .AXI_ADDR_WIDTH(40),
     .AXI_DATA_WIDTH(512),
     .AXI_ID_WIDTH(8),
     .AXI_USER_WIDTH(8),
-    .NUM_INTERRUPTS(64),
-    .NUM_LOCAL_INTERRUPTS(16),
-    .axi_req_t(axi_llc_req_t),
-    .axi_rsp_t(axi_llc_rsp_t)
-  ) i_quad_core_soc (
+    .DVFS_LEVELS(8),
+    .THERMAL_THRESHOLDS(4)
+  ) i_unified_soc (
     .clk_i,
     .rst_ni(synced_rst_n),
     .core_halt_o(),
@@ -181,10 +179,50 @@ module iguana_soc import iguana_pkg::*; import cheshire_pkg::*; (
   assign vga_green = '0;
   assign vga_blue = '0;
 
-  // High-Performance DDR5 Memory Controller - 8 Channels
-  ddr5_controller #(
+  // High-Performance Modular DDR5 Memory Controller - 8 Channels
+  modular_ddr5_controller #(
+    .NUM_CHANNELS(8),
+    .CHANNEL_WIDTH(64),
     .AXI_ADDR_WIDTH(40),
     .AXI_DATA_WIDTH(512),
+    .AXI_ID_WIDTH(8),
+    .AXI_USER_WIDTH(8),
+    .PIPELINE_STAGES(12),
+    .MAX_INFLIGHT_REQS(64),
+    .BANK_GROUPS(4),
+    .BANKS_PER_GROUP(4),
+    .ROWS_PER_BANK(32768),
+    .COLS_PER_ROW(1024),
+    .CTRL_CONFIG('{module_id: 32'h2000, version: 32'h0001, capabilities: 32'h00FF, max_throughput: 32'd128, max_latency: 32'd16, power_consumption: 32'd500, area_estimate: 32'd2000})
+  ) i_ddr5_controller (
+    .clk_i,
+    .rst_ni(synced_rst_n),
+    .mem_req_i(axi_ddr5_req),
+    .mem_rsp_o(axi_ddr5_rsp),
+    .ddr5_ck_t(ddr5_ck_t),
+    .ddr5_ck_c(ddr5_ck_c),
+    .ddr5_cs_n(ddr5_cs_n),
+    .ddr5_cke(ddr5_cke),
+    .ddr5_odt(ddr5_odt),
+    .ddr5_reset_n(ddr5_reset_n),
+    .ddr5_addr(ddr5_addr),
+    .ddr5_ba(ddr5_ba),
+    .ddr5_bg(ddr5_bg),
+    .ddr5_act_n(ddr5_act_n),
+    .ddr5_we_n(ddr5_we_n),
+    .ddr5_cas_n(ddr5_cas_n),
+    .ddr5_ras_n(ddr5_ras_n),
+    .ddr5_parity(ddr5_parity),
+    .ddr5_alert_n(ddr5_alert_n),
+    .ddr5_dq(ddr5_dq),
+    .ddr5_dqs_t(ddr5_dqs_t),
+    .ddr5_dqs_c(ddr5_dqs_c),
+    .ddr5_dm_dbi_n(ddr5_dm_dbi_n),
+    .enable_i(1'b1),
+    .reset_unit_i(1'b0),
+    .status_o(),
+    .perf_o()
+  );
     .AXI_ID_WIDTH(8),
     .AXI_USER_WIDTH(8),
     .NUM_CHANNELS(8),                    // 8-channel DDR5 for maximum bandwidth
