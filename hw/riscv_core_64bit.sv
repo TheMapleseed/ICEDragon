@@ -10,8 +10,8 @@ module riscv_core_64bit #(
     parameter int unsigned PMP_REGIONS = 16,
     
     // Cache Configuration - Enhanced Sizes
-    parameter int unsigned L1I_SIZE = 128*1024,           // 128KB L1I (4x larger)
-    parameter int unsigned L1D_SIZE = 128*1024,           // 128KB L1D (4x larger)
+    parameter int unsigned L1I_SIZE = 256*1024,           // 256KB L1I (8x larger)
+    parameter int unsigned L1D_SIZE = 256*1024,           // 256KB L1D (8x larger)
     parameter int unsigned L1I_WAYS = 8,                  // Increased associativity
     parameter int unsigned L1D_WAYS = 8,                  // Increased associativity
     parameter int unsigned L1I_BLOCKS = 16,               // More blocks
@@ -74,6 +74,10 @@ module riscv_core_64bit #(
     logic [31:0] instruction;
     logic        instruction_valid;
     logic        instruction_ready;
+    
+    // Enhanced instruction decoder outputs
+    logic        is_vector_o, is_bitmanip_o, is_packed_simd_o, is_crypto_o;
+    logic        is_prefetch_o, is_atomic_o, is_fp_enhanced_o, is_cache_mgmt_o;
     
     // Pipeline stages
     logic [63:0] fetch_pc;
@@ -139,6 +143,113 @@ module riscv_core_64bit #(
     logic [31:0] instruction_counter;
     logic [31:0] branch_mispredict_counter;
     logic [31:0] cache_miss_counter;
+    
+    // Execution unit outputs
+    logic [511:0] vector_result;
+    logic         vector_ready, vector_result_valid;
+    logic [63:0]  packed_simd_result;
+    logic         packed_simd_ready;
+    logic [63:0]  bitmanip_result;
+    logic         bitmanip_ready;
+    logic [255:0] fp4_matrix_result;  // 64 nibbles * 4 bits
+    logic         fp4_matrix_ready, fp4_matrix_result_valid;
+    
+    // Matrix register file
+    logic [7:0][255:0] matrix_regs;  // 8 matrix registers, 64 nibbles each
+    
+    // Enhanced Instruction Decoder
+    enhanced_instruction_decoder i_enhanced_decoder (
+        .instruction_i(decode_instr),
+        .opcode_o(),
+        .rd_o(),
+        .funct3_o(),
+        .rs1_o(),
+        .rs2_o(),
+        .rs3_o(),
+        .funct7_o(),
+        .imm_i_o(),
+        .imm_u_o(),
+        .imm_s_o(),
+        .imm_b_o(),
+        .imm_j_o(),
+        .is_r_type_o(),
+        .is_i_type_o(),
+        .is_s_type_o(),
+        .is_b_type_o(),
+        .is_u_type_o(),
+        .is_j_type_o(),
+        .is_vector_o(is_vector_o),
+        .is_bitmanip_o(is_bitmanip_o),
+        .is_packed_simd_o(is_packed_simd_o),
+        .is_crypto_o(is_crypto_o),
+        .is_prefetch_o(is_prefetch_o),
+        .is_atomic_o(is_atomic_o),
+        .is_fp_enhanced_o(is_fp_enhanced_o),
+        .is_cache_mgmt_o(is_cache_mgmt_o)
+    );
+    
+    // Vector Execution Unit
+    vector_execution_unit i_vector_unit (
+        .clk_i(clk_i),
+        .rst_ni(rst_ni),
+        .instr_i(decode_instr),
+        .rs1_o(decode_rs1),
+        .rs2_o(decode_rs2),
+        .rd_o(decode_rd),
+        .funct3_o(decode_funct3),
+        .funct7_o(decode_funct7),
+        .vrs1_i({448'h0, rs1_data}),  // Convert 64-bit to 512-bit
+        .vrs2_i({448'h0, rs2_data}),
+        .vrs3_i(512'h0),
+        .vrd_o(vector_result),
+        .valid_i(decode_valid && is_vector_o),
+        .ready_o(vector_ready),
+        .result_valid_o(vector_result_valid)
+    );
+    
+    // Packed SIMD Execution Unit
+    packed_simd_execution_unit i_packed_simd_unit (
+        .clk_i(clk_i),
+        .rst_ni(rst_ni),
+        .instr_i(decode_instr),
+        .rs1_i(rs1_data),
+        .rs2_i(rs2_data),
+        .funct3_o(decode_funct3),
+        .rd_o(packed_simd_result),
+        .valid_i(decode_valid && is_packed_simd_o),
+        .ready_o(packed_simd_ready)
+    );
+    
+    // Bit-Manipulation Execution Unit
+    bitmanip_execution_unit i_bitmanip_unit (
+        .clk_i(clk_i),
+        .rst_ni(rst_ni),
+        .instr_i(decode_instr),
+        .rs1_i(rs1_data),
+        .rs2_i(rs2_data),
+        .funct3_o(decode_funct3),
+        .funct7_o(decode_funct7),
+        .rd_o(bitmanip_result),
+        .valid_i(decode_valid && is_bitmanip_o),
+        .ready_o(bitmanip_ready)
+    );
+    
+    // FP4 Matrix Execution Unit
+    fp4_matrix_execution_unit i_fp4_matrix_unit (
+        .clk_i(clk_i),
+        .rst_ni(rst_ni),
+        .instr_i(decode_instr),
+        .funct3_o(decode_funct3),
+        .funct7_o(decode_funct7),
+        .rs1_o(decode_rs1),
+        .rs2_o(decode_rs2),
+        .rd_o(decode_rd),
+        .matrix_reg_i(matrix_regs),
+        .matrix_rd_o(fp4_matrix_result),
+        .valid_i(decode_valid && (decode_opcode == 7'b1111011)), // Custom matrix opcode
+        .ready_o(fp4_matrix_ready),
+        .result_valid_o(fp4_matrix_result_valid)
+    );
     
     // Instruction Fetch Stage
     always_ff @(posedge clk_i or negedge rst_ni) begin
@@ -232,23 +343,37 @@ module riscv_core_64bit #(
             execute_imm <= decode_imm;
             execute_rd <= decode_rd;
             
-            // Execute instruction (64-bit operations)
-            case (decode_opcode)
-                7'b0110011: begin // R-type (64-bit)
-                    case ({decode_funct7, decode_funct3})
-                        10'b0000000000: execute_result <= execute_rs1_data + execute_rs2_data; // ADD
-                        10'b0100000000: execute_result <= execute_rs1_data - execute_rs2_data; // SUB
-                        10'b0000000001: execute_result <= execute_rs1_data << execute_rs2_data[5:0]; // SLL
-                        10'b0000000010: execute_result <= ($signed(execute_rs1_data) < $signed(execute_rs2_data)) ? 64'h1 : 64'h0; // SLT
-                        10'b0000000011: execute_result <= (execute_rs1_data < execute_rs2_data) ? 64'h1 : 64'h0; // SLTU
-                        10'b0000000100: execute_result <= execute_rs1_data ^ execute_rs2_data; // XOR
-                        10'b0000000101: execute_result <= execute_rs1_data >> execute_rs2_data[5:0]; // SRL
-                        10'b0100000101: execute_result <= execute_rs1_data >>> execute_rs2_data[5:0]; // SRA
-                        10'b0000000110: execute_result <= execute_rs1_data | execute_rs2_data; // OR
-                        10'b0000000111: execute_result <= execute_rs1_data & execute_rs2_data; // AND
-                        default: execute_result <= '0;
-                    endcase
-                end
+            // Route instructions to execution units
+            if (is_vector_o && vector_result_valid) begin
+                execute_result <= vector_result[63:0];  // Take lower 64 bits
+                execute_result_valid <= 1'b1;
+            end else if (is_packed_simd_o && packed_simd_ready) begin
+                execute_result <= packed_simd_result;
+                execute_result_valid <= 1'b1;
+            end else if (is_bitmanip_o && bitmanip_ready) begin
+                execute_result <= bitmanip_result;
+                execute_result_valid <= 1'b1;
+            end else if (fp4_matrix_result_valid) begin
+                execute_result <= fp4_matrix_result[63:0];  // Take lower 64 bits
+                execute_result_valid <= 1'b1;
+            end else begin
+                // Standard scalar operations
+                case (decode_opcode)
+                    7'b0110011: begin // R-type (64-bit)
+                        case ({decode_funct7, decode_funct3})
+                            10'b0000000000: execute_result <= execute_rs1_data + execute_rs2_data; // ADD
+                            10'b0100000000: execute_result <= execute_rs1_data - execute_rs2_data; // SUB
+                            10'b0000000001: execute_result <= execute_rs1_data << execute_rs2_data[5:0]; // SLL
+                            10'b0000000010: execute_result <= ($signed(execute_rs1_data) < $signed(execute_rs2_data)) ? 64'h1 : 64'h0; // SLT
+                            10'b0000000011: execute_result <= (execute_rs1_data < execute_rs2_data) ? 64'h1 : 64'h0; // SLTU
+                            10'b0000000100: execute_result <= execute_rs1_data ^ execute_rs2_data; // XOR
+                            10'b0000000101: execute_result <= execute_rs1_data >> execute_rs2_data[5:0]; // SRL
+                            10'b0100000101: execute_result <= execute_rs1_data >>> execute_rs2_data[5:0]; // SRA
+                            10'b0000000110: execute_result <= execute_rs1_data | execute_rs2_data; // OR
+                            10'b0000000111: execute_result <= execute_rs1_data & execute_rs2_data; // AND
+                            default: execute_result <= '0;
+                        endcase
+                    end
                 7'b0010011: begin // I-type (64-bit)
                     case (decode_funct3)
                         3'b000: execute_result <= execute_rs1_data + execute_imm; // ADDI
@@ -352,8 +477,16 @@ module riscv_core_64bit #(
             for (int i = 0; i < 32; i++) begin
                 reg_file[i] <= '0;
             end
-        end else if (writeback_rd_valid) begin
+            for (int i = 0; i < 8; i++) begin
+                matrix_regs[i] <= '0;
+            end
+        end else if (writeback_rd_valid && writeback_rd != 5'b0) begin
             reg_file[writeback_rd] <= writeback_result;
+        end
+        
+        // Matrix register file write-back
+        if (fp4_matrix_result_valid) begin
+            matrix_regs[execute_rd[2:0]] <= fp4_matrix_result;
         end
     end
     
