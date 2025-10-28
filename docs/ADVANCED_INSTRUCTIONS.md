@@ -7,7 +7,7 @@ Copyright 2024 TheMapleseed Inc. All rights reserved.
 
 ## 🎯 Current ISA Support
 
-ICEDRAGON currently implements **RV64IMAFDC** - Full RISC-V 64-bit instruction set with:
+ICEDRAGON currently implements **RV64IMAFDCVF** - Full RISC-V 64-bit instruction set with:
 - **R** (64-bit base)
 - **I** (Atomic operations)
 - **M** (Multiply/Divide)
@@ -15,6 +15,8 @@ ICEDRAGON currently implements **RV64IMAFDC** - Full RISC-V 64-bit instruction s
 - **F** (Single-precision floating-point)
 - **D** (Double-precision floating-point)
 - **C** (Compressed instructions - 16-bit)
+- **V** (Vector/SIMD extension) ⭐
+- **Matrix** (FP4 nibble-based matrix operations) ⭐ NEW
 
 ---
 
