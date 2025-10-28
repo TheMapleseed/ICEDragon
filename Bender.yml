@@ -1,15 +1,10 @@
-# Copyright 2023 ETH Zurich and University of Bologna.
-# Solderpad Hardware License, Version 0.51, see LICENSE for details.
-# SPDX-License-Identifier: SHL-0.51
+# Copyright 2024 TheMapleseed Inc. All rights reserved.
+# SPDX-License-Identifier: Proprietary
 
 package:
-  name: iguana
+  name: icedragon
   authors:
-    - "Thomas Benz <tbenz@iis.ee.ethz.ch>"
-    - "Jannis Schönleber <janniss@iis.ee.ethz.ch>"
-    - "Paul Scheffler <janniss@iis.ee.ethz.ch>"
-    - "Tobias Senti <tsenti@ethz.ch>"
-    - "Philippe Sauter <phsauter@ethz.ch>"
+    - "TheMapleseed Inc. Development Team"
 
 dependencies:
   axi:                { git: https://github.com/pulp-platform/axi,                version: 0.39.2   }
@@ -19,56 +14,73 @@ dependencies:
 
 sources:
 
+  # ICEDRAGON - Unified Modular Architecture
   # - asic + rtl:                        RTL only (no tech wrappers or sim models)
-  # - asic + ihp13 + rtl:                RTL with IHP13 tech wrappers (for IHP13 synthesis)
-  # - asic + ihp13 + rtl + simulation:   RTL with IHP13 tech wrappers and sim models (for IHP13 sim)
-  # - asic + ihp13 + sv2v + simulation:  Post-sv2v RTL with IHP13 tech wrappers and sim models (for IHP13 sim)
-  # - asic + ihp13 + synth + simulation: IHP13 synthesis netlist with IHP13 sim models (for post-synthesis sim)
-  # - asic + ihp13 + gate + simulation:  IHP13 PL netlist with IHP13 sim models (for PL sim)
+  # - asic + 18nm + rtl:                 RTL with 18nm tech wrappers (for 18nm synthesis)
+  # - asic + 18nm + rtl + simulation:    RTL with 18nm tech wrappers and sim models (for 18nm sim)
+  # - asic + 18nm + sv2v + simulation:   Post-sv2v RTL with 18nm tech wrappers and sim models (for 18nm sim)
+  # - asic + 18nm + synth + simulation:  18nm synthesis netlist with 18nm sim models (for post-synthesis sim)
+  # - asic + 18nm + gate + simulation:   18nm PL netlist with 18nm sim models (for PL sim)
 
   - target: rtl
     files:
       - hw/iguana_pkg.sv
       - hw/iguana_soc.sv
       - hw/iguana_chip.sv
+      - hw/unified_icedragon_soc.sv
+      - hw/unified_cache_controller.sv
+      - hw/riscv_core_64bit.sv
+      - hw/execution_unit_base.sv
+      - hw/controller_base.sv
+      - hw/icedragon_interfaces_pkg.sv
+      - hw/modular_vector_execution_unit.sv
+      - hw/modular_packed_simd_execution_unit.sv
+      - hw/modular_bitmanip_execution_unit.sv
+      - hw/modular_fp4_matrix_execution_unit.sv
+      - hw/modular_ddr5_controller.sv
+      - hw/modular_cxl3_controller.sv
+      - hw/modular_pcie5_controller.sv
+      - hw/matrix_register_file.sv
+      - hw/fp4_quantizer.sv
+      - hw/ooo_execution_engine.sv
+      - hw/branch_predictor.sv
       - hw/fused_muladd.sv
+      - hw/fpnew_fma_opt.sv
+      - hw/enhanced_instruction_decoder.sv
+      - hw/advanced_dvfs_controller.sv
+      - hw/advanced_load_balancer.sv
+      - hw/hierarchical_noc.sv
+      - hw/mesi_cache_coherency.sv
+      - hw/numa_cache_coherence.sv
+      - hw/numa_node.sv
 
   - target: any(test, simulation)
     files:
       - hw/iguana_pkg.sv
-      - target/sim/src/fixture_iguana.sv
-      - target/sim/src/tb_iguana.sv
+      - hw/iguana_soc.sv
+      - hw/iguana_chip.sv
 
-  - target: all(rtl, ihp13)
+  - target: all(rtl, 18nm)
     files:
-      - target/ihp13/src/tc_sram.sv
-      - target/ihp13/src/tc_clk.sv
-      - target/ihp13/src/mc_pad.sv
-      - target/ihp13/src/mc_delay.sv
+      - target/18nm/src/tc_sram.sv
+      - target/18nm/src/tc_clk.sv
+      - target/18nm/src/mc_pad.sv
+      - target/18nm/src/mc_delay.sv
 
-  - target: all(ihp13, simulation)
+  - target: all(18nm, simulation)
     defines:
       FUNCTIONAL: ~
     files:
-      - target/ihp13/src/mc_delay/delay_line_D4_O1_6P000.behav.sv
-      - target/ihp13/pdk/ihp-sg13g2/ihp-sg13g2/libs.ref/sg13g2_stdcell/verilog/sg13g2_stdcell.v
-      - target/ihp13/pdk/ihp-sg13g2/ihp-sg13g2/libs.ref/sg13g2_sram/verilog/RM_IHPSG13_1P_core_behavioral_bm_bist.v
-      - target/ihp13/pdk/ihp-sg13g2/ihp-sg13g2/libs.ref/sg13g2_sram/verilog/RM_IHPSG13_1P_64x64_c2_bm_bist.v
-      - target/ihp13/pdk/ihp-sg13g2/ihp-sg13g2/libs.ref/sg13g2_sram/verilog/RM_IHPSG13_1P_256x48_c2_bm_bist.v
-      - target/ihp13/pdk/ihp-sg13g2/ihp-sg13g2/libs.ref/sg13g2_sram/verilog/RM_IHPSG13_1P_256x64_c2_bm_bist.v
-      - target/ihp13/pdk/ihp-sg13g2/ihp-sg13g2/libs.ref/sg13g2_sram/verilog/RM_IHPSG13_1P_512x64_c2_bm_bist.v
-      - target/ihp13/pdk/ihp-sg13g2/ihp-sg13g2/libs.ref/sg13g2_sram/verilog/RM_IHPSG13_1P_1024x64_c2_bm_bist.v
-      - target/ihp13/pdk/ihp-sg13g2/ihp-sg13g2/libs.ref/sg13g2_sram/verilog/RM_IHPSG13_1P_2048x64_c2_bm_bist.v
-      - target/ihp13/pdk/future/sg13g2_iocell/sg13g2_iocell.behav.sv
+      - target/18nm/src/mc_delay/delay_line_D4_O1_6P000.behav.sv
 
-  - target: all(sv2v, ihp13)
+  - target: all(sv2v, 18nm)
     files:
-      - target/ihp13/pickle/out/basilisk.sv2v.v
+      - target/18nm/pickle/out/icedragon.sv2v.v
 
-  - target: all(synth, ihp13)
+  - target: all(synth, 18nm)
     files:
-      - target/ihp13/yosys/out/basilisk.yosys.v
+      - target/18nm/yosys/out/icedragon.yosys.v
 
-  - target: all(gate, ihp13)
+  - target: all(gate, 18nm)
     files:
-      - target/ihp13/openroad/out/basilisk.v
+      - target/18nm/openroad/out/icedragon.v

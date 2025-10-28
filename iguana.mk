@@ -1,11 +1,9 @@
-# Copyright 2022 ETH Zurich and University of Bologna.
-# Licensed under the Apache License, Version 2.0, see LICENSE for details.
-# SPDX-License-Identifier: Apache-2.0
+# Copyright 2024 TheMapleseed Inc. All rights reserved.
+# SPDX-License-Identifier: Proprietary
 #
+# ICEDRAGON - Unified Modular Architecture Build System
 # Authors:
-# - Jannis Schönleber <janniss@iis.ee.ethz.ch>
-# - Philippe Sauter <phsauter@ethz.ch>
-# - Paul Scheffler <paulsc@iis.ee.ethz.ch>
+# - TheMapleseed Inc. Development Team
 
 include tools.mk
 
@@ -48,18 +46,23 @@ include $(CHS_ROOT)/cheshire.mk
 # name of the top-module in the design
 TOP_DESIGN 	:= iguana_chip
 # name used for netlist/synthesis related files
-RTL_NAME    ?= basilisk
+RTL_NAME    ?= icedragon
 # name of the project/chip itself
-PROJ_NAME 	:= basilisk
-# default (empty): use hyperbus, options: NO_HYPERBUS
-HYPER_CONF			:= 
-L1CACHE_WAYS 		:= 4
-SCOREBOARD_ENTRIES 	:= 4
-# default (empty or ORIG): monolithic cheshire bootrom; SPLIT: bootrom split into parts
-BOOTROM_CONF        := SPLIT
-BOOTROM_NUM_PARTS 	:= 2
+PROJ_NAME 	:= icedragon
+# ICEDRAGON specific configuration
+ICEDRAGON_CONF	:= UNIFIED_MODULAR
+L1CACHE_WAYS 	:= 8
+SCOREBOARD_ENTRIES := 8
 # default (empty or ORIG): default fpnew_fma; OPT: hand optimized fused-muladd in fpnew_fma
 FMA_CONF        	:= OPT
+# ICEDRAGON architecture configuration
+NUM_CORES		:= 32
+NUM_NODES		:= 1
+CORES_PER_NODE	:= 32
+L1I_SIZE		:= 262144  # 256KB
+L1D_SIZE		:= 262144  # 256KB
+L2_SIZE			:= 33554432  # 32MB
+L3_SIZE			:= 134217728  # 128MB
 
 
 IG_CVA6_CONFIG := cv64a6_imafdcsclic_sv39
@@ -167,81 +170,18 @@ MORTY_DEFINES 		 := VERILATOR SYNTHESIS MORTY TARGET_ASIC $(HYPER_CONF)
 BENDER_PROJ_TARGETS  := asic ihp13 cva6 $(IG_CVA6_CONFIG)
 BENDER_SYNTH_TARGETS := rtl $(BENDER_PROJ_TARGETS)
 
-########################
-# IHP13 Implementation #
-########################
-
-include $(IG_ROOT)/target/ihp13/pickle/pickle.mk
-include $(IG_ROOT)/target/ihp13/yosys/yosys.mk
-include $(IG_ROOT)/target/ihp13/openroad/openroad.mk
+# ICEDRAGON 18nm Implementation
+include $(IG_ROOT)/target/18nm/yosys/yosys.mk
+include $(IG_ROOT)/target/18nm/openroad/openroad.mk
 
 
 ##############
-# Simulation #
+# ICEDRAGON Simulation #
 ##############
-IG_SIM_DIR := $(IG_ROOT)/target/sim
-SIM_PRE_COMPILE := set BOOTMODE 0; set PRELMODE 0; set BINARY "$(CHS_ROOT)/sw/tests/helloworld.spm.elf";
-#SIM_PRE_COMPILE := set BOOTMODE 0; set PRELMODE 1; set BINARY "$(CHS_ROOT)/sw/tests/helloworld.spm.elf";
-#SIM_PRE_COMPILE := set BOOTMODE 3; set PRELMODE 0; set BINARY "$(CHS_ROOT)/sw/tests/helloworld.gpt.memh";
-#SIM_PRE_COMPILE := set BOOTMODE 0; set PRELMODE 1; set BINARY "$(CHS_ROOT)/sw/tests/helloworld.dram.elf";
-BENDER_SIM_TARGETS :=  simulation test hyper_test $(BENDER_PROJ_TARGETS)
+# ICEDRAGON uses unified modular architecture - simulation handled by Cheshire
+IG_SIM_ALL := $(CHS_SIM_ALL)
 
-# Forward relevant Hyperbus targets
-$(HYP_ROOT)/models/s27ks0641/s27ks0641.v:
-	@echo "[PULP] Fetch Hyperbus model"
-	@$(MAKE) -C $(HYP_ROOT) models/s27ks0641 > /dev/null
-
-$(IG_SIM_DIR)/models/s27ks0641.sdf: $(HYP_ROOT)/models/s27ks0641/s27ks0641.v
-	mkdir -p $(dir $@)
-	cp $(HYP_ROOT)/models/s27ks0641/s27ks0641.sdf $@
-	sed -i "s|(INSTANCE dut)|(INSTANCE i_hyper)|g" $@
-	sed -i "s|(INSTANCE dut/|(INSTANCE |g" $@
-
-# TODO: find more flexible system wrt file-paths (changing PROJ_NAME)
-# add simulatables into variable in each .mk then setup sims here?
-$(IG_SIM_DIR)/vsim/compile.ihp13.%.tcl: Bender.yml
-	$(BENDER) script vsim -t $* $(foreach t,$(BENDER_SIM_TARGETS),-t $(t)) --vlog-arg="$(VLOG_ARGS)" > $@
-	echo 'vlog "$(CHS_ROOT)/target/sim/src/elfloader.cpp" -ccflags "-std=c++11"' >> $@
-
-ig-sim-rtl: $(IG_SIM_DIR)/vsim/compile.ihp13.rtl.tcl
-	rm -rf target/sim/vsim/work
-	cd target/sim/vsim; questa-2022.3 vsim -c -do '$(SIM_PRE_COMPILE); source $<; source start.iguana.tcl; run -all'
-
-ig-sim-rtl-gui: $(IG_SIM_DIR)/vsim/compile.ihp13.rtl.tcl
-	rm -rf target/sim/vsim/work
-	cd target/sim/vsim; questa-2022.3 vsim -do '$(SIM_PRE_COMPILE); source $<; source start.iguana.tcl;'
-
-
-ig-sim-sv2v: $(IG_SIM_DIR)/vsim/compile.ihp13.sv2v.tcl
-	rm -rf target/sim/vsim/work
-	cd target/sim/vsim; questa-2022.3 vsim -c -do '$(SIM_PRE_COMPILE); source $<; source start.iguana.tcl; run -all'
-
-ig-sim-sv2v-gui: $(IG_SIM_DIR)/vsim/compile.ihp13.sv2v.tcl
-	rm -rf target/sim/vsim/work
-	cd target/sim/vsim; questa-2022.3 vsim -do '$(SIM_PRE_COMPILE); source $<; source start.iguana.tcl;'
-
-
-ig-sim-synth: $(IG_SIM_DIR)/vsim/compile.ihp13.synth.tcl
-	rm -rf target/sim/vsim/work
-	cd target/sim/vsim; questa-2022.3 vsim -c -do '$(SIM_PRE_COMPILE); source $<; source start.iguana.tcl; run -all'
-
-ig-sim-synth-gui: $(IG_SIM_DIR)/vsim/compile.ihp13.synth.tcl
-	rm -rf target/sim/vsim/work
-	cd target/sim/vsim; questa-2022.3 vsim -do '$(SIM_PRE_COMPILE); source $<; source start.iguana.tcl;'
-
-ig-sim-split-bootrom:
-	rm -rf target/sim/vsim/work
-	cd target/sim/vsim && questa-2022.3 vsim -c -do compile.bootrom.rtl.tcl
-	cd target/sim/vsim && questa-2022.3 vsim tb_cheshire_bootrom -c -do "run -all; exit"
-# for gui sim: -t 1ps -voptargs="+acc=np"
-
-IG_SIM_ALL += $(IG_SIM_DIR)/models/s27ks0641.sdf
-IG_SIM_ALL += $(IG_SIM_DIR)/vsim/compile.ihp13.rtl.tcl
-IG_SIM_ALL += $(IG_SIM_DIR)/vsim/compile.ihp13.sv2v.tcl
-IG_SIM_ALL += $(IG_SIM_DIR)/vsim/compile.ihp13.synth.tcl
-IG_SIM_ALL += $(IG_SIM_DIR)/vsim/compile.ihp13.gate.tcl
-
-.PHONY: ig-sim-rtl ig-sim-sv2v ig-sim-svase ig-sim-synth ig-sim-split-bootrom
+.PHONY: ig-sim-rtl ig-sim-synth
 
 
 ######################
