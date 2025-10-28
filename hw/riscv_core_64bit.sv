@@ -155,11 +155,15 @@ module riscv_core_64bit #(
     module_status_t matrix_status;
     performance_monitor_if_t matrix_perf;
     
-    // Legacy execution unit outputs (for compatibility)
-    logic [63:0]  packed_simd_result;
-    logic         packed_simd_ready;
-    logic [63:0]  bitmanip_result;
-    logic         bitmanip_ready;
+    instruction_if_t packed_simd_instr_if;
+    execution_unit_if_t packed_simd_result_if;
+    module_status_t packed_simd_status;
+    performance_monitor_if_t packed_simd_perf;
+    
+    instruction_if_t bitmanip_instr_if;
+    execution_unit_if_t bitmanip_result_if;
+    module_status_t bitmanip_status;
+    performance_monitor_if_t bitmanip_perf;
     
     // Interface signal assignments
     always_comb begin
@@ -181,6 +185,14 @@ module riscv_core_64bit #(
         // Matrix instruction interface
         matrix_instr_if = vector_instr_if;  // Same interface
         matrix_instr_if.valid = decode_valid && (decode_opcode == 7'b1111011);
+        
+        // Packed SIMD instruction interface
+        packed_simd_instr_if = vector_instr_if;  // Same interface
+        packed_simd_instr_if.valid = decode_valid && is_packed_simd_o;
+        
+        // Bit-manipulation instruction interface
+        bitmanip_instr_if = vector_instr_if;  // Same interface
+        bitmanip_instr_if.valid = decode_valid && is_bitmanip_o;
     end
     
     // Enhanced Instruction Decoder
@@ -226,31 +238,28 @@ module riscv_core_64bit #(
         .perf_o(vector_perf)
     );
     
-    // Packed SIMD Execution Unit
-    packed_simd_execution_unit i_packed_simd_unit (
+    // Modular Packed SIMD Execution Unit
+    modular_packed_simd_execution_unit i_packed_simd_unit (
         .clk_i(clk_i),
         .rst_ni(rst_ni),
-        .instr_i(decode_instr),
-        .rs1_i(rs1_data),
-        .rs2_i(rs2_data),
-        .funct3_o(decode_funct3),
-        .rd_o(packed_simd_result),
-        .valid_i(decode_valid && is_packed_simd_o),
-        .ready_o(packed_simd_ready)
+        .instr_i(packed_simd_instr_if),
+        .result_o(packed_simd_result_if),
+        .enable_i(decode_valid && is_packed_simd_o),
+        .reset_unit_i(1'b0),
+        .status_o(packed_simd_status),
+        .perf_o(packed_simd_perf)
     );
     
-    // Bit-Manipulation Execution Unit
-    bitmanip_execution_unit i_bitmanip_unit (
+    // Modular Bit-Manipulation Execution Unit
+    modular_bitmanip_execution_unit i_bitmanip_unit (
         .clk_i(clk_i),
         .rst_ni(rst_ni),
-        .instr_i(decode_instr),
-        .rs1_i(rs1_data),
-        .rs2_i(rs2_data),
-        .funct3_o(decode_funct3),
-        .funct7_o(decode_funct7),
-        .rd_o(bitmanip_result),
-        .valid_i(decode_valid && is_bitmanip_o),
-        .ready_o(bitmanip_ready)
+        .instr_i(bitmanip_instr_if),
+        .result_o(bitmanip_result_if),
+        .enable_i(decode_valid && is_bitmanip_o),
+        .reset_unit_i(1'b0),
+        .status_o(bitmanip_status),
+        .perf_o(bitmanip_perf)
     );
     
     // Modular FP4 Matrix Execution Unit
@@ -361,11 +370,11 @@ module riscv_core_64bit #(
             if (is_vector_o && vector_result_if.result_valid) begin
                 execute_result <= vector_result_if.vector_result[63:0];  // Take lower 64 bits
                 execute_result_valid <= 1'b1;
-            end else if (is_packed_simd_o && packed_simd_ready) begin
-                execute_result <= packed_simd_result;
+            end else if (is_packed_simd_o && packed_simd_result_if.result_valid) begin
+                execute_result <= packed_simd_result_if.result;
                 execute_result_valid <= 1'b1;
-            end else if (is_bitmanip_o && bitmanip_ready) begin
-                execute_result <= bitmanip_result;
+            end else if (is_bitmanip_o && bitmanip_result_if.result_valid) begin
+                execute_result <= bitmanip_result_if.result;
                 execute_result_valid <= 1'b1;
             end else if (matrix_result_if.result_valid) begin
                 execute_result <= matrix_result_if.matrix_result[63:0];  // Take lower 64 bits
