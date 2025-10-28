@@ -164,10 +164,10 @@ endif
 
 .PHONY: ig-hw-bootrom-split ig-hw-bootrom-orig ig-hw-gen-split-bootrom ig-hw-fma-opt ig-hw-fma-orig
 
-# these are used in pickle.mk
+# ICEDRAGON build configuration
 HW_CONF_TARGETS 	 := ig-hw-cva6 $(BOOTROM_CONF_TARGET) $(FMA_CONF_TARGET) ig-hw-conf-json
-MORTY_DEFINES 		 := VERILATOR SYNTHESIS MORTY TARGET_ASIC $(HYPER_CONF)
-BENDER_PROJ_TARGETS  := asic ihp13 cva6 $(IG_CVA6_CONFIG)
+MORTY_DEFINES 		 := VERILATOR SYNTHESIS MORTY TARGET_ASIC $(ICEDRAGON_CONF)
+BENDER_PROJ_TARGETS  := asic 18nm cva6 $(IG_CVA6_CONFIG)
 BENDER_SYNTH_TARGETS := rtl $(BENDER_PROJ_TARGETS)
 
 # ICEDRAGON 18nm Implementation

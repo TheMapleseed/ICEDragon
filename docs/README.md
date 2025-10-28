@@ -1,46 +1,47 @@
-# 🔧 Basilisk SoC Hardware Documentation
+# 🔧 ICEDRAGON SoC Hardware Documentation
 
-This directory contains comprehensive documentation for the Basilisk SoC hardware implementation.
+This directory contains comprehensive documentation for the ICEDRAGON SoC hardware implementation.
 
 ## 📁 Documentation Structure
 
 ### **Architecture Documentation**
-- **`CONSISTENCY_REVIEW.md`** - Architecture consistency review and verification
-- **`ARCHITECTURE_OVERVIEW.md`** - Detailed architecture overview
-- **`PERFORMANCE_ANALYSIS.md`** - Performance analysis and benchmarks
+- **`COMPREHENSIVE_CONSOLIDATION_REPORT.md`** - Final architecture status and consolidation
+- **`ADVANCED_INSTRUCTIONS.md`** - Advanced instruction set documentation
+- **`CORE_HARDWARE_OPTIMIZATIONS.md`** - Core hardware optimization details
 
 ### **Implementation Guides**
-- **`SYNTHESIS_GUIDE.md`** - Logic synthesis optimization guide
-- **`P&R_GUIDE.md`** - Place & route implementation guide
-- **`VERIFICATION_GUIDE.md`** - Verification methodology and procedures
+- **`README.md`** - Main project documentation
+- **Build System** - 18nm process implementation guides
+- **Verification** - Verification methodology and procedures
 
 ### **API Documentation**
-- **`INTERFACE_SPECS.md`** - Interface specifications and protocols
-- **`REGISTER_MAP.md`** - Register map and memory layout
-- **`INSTRUCTION_SET.md`** - Complete instruction set documentation
+- **Interface Specifications** - Standardized interfaces and protocols
+- **Register Map** - Register map and memory layout
+- **Instruction Set** - Complete instruction set documentation
 
 ## 🏗️ Hardware Components
 
 ### **Core Subsystem**
-- **Quad-Core RISC-V Architecture**
-  - 4x 64-bit RISC-V CVA6 cores
+- **32-Core RISC-V Architecture**
+  - 32x 64-bit RISC-V CVA6 cores
   - Full RV64IMAFDC instruction set support
   - Out-of-order execution with advanced branch prediction
   - MESI cache coherency protocol
+  - Advanced instruction sets: Vector, SIMD, Bit-manipulation, FP4 matrix
 
 ### **Memory Subsystem**
 - **L1 Cache (Per Core)**
-  - 32KB instruction cache (4-way, 8-byte blocks)
-  - 32KB data cache (4-way, 8-byte blocks)
+  - 256KB instruction cache (8-way, 16-byte blocks)
+  - 256KB data cache (8-way, 16-byte blocks)
   - 2-cycle access latency
 
-- **L2 Cache (Shared)**
-  - 512KB shared cache (8-way, 16-byte blocks)
+- **L2 Cache (Shared per NUMA Node)**
+  - 32MB shared cache (16-way, 32-byte blocks)
   - 4-cycle access latency
   - MESI coherency support
 
 - **L3 Cache (Shared)**
-  - 8MB shared cache (16-way, 32-byte blocks)
+  - 128MB shared cache (32-way, 64-byte blocks)
   - 8-cycle access latency
   - Advanced prefetching
 
@@ -59,7 +60,10 @@ This directory contains comprehensive documentation for the Basilisk SoC hardwar
 
 ### **I/O Subsystem**
 - **PCIe 5.0 Controller**
-  - 64 lanes (4x 16-lane slots)
+  - 128 lanes (8x 16-lane slots)
+  - 4,096 Gbps total bandwidth
+  - 64 functions, 2,048 VFs
+  - Advanced virtualization support
   - 2,048 Gbps total bandwidth
   - 32 PCIe functions, 1,024 VFs
   - Advanced DMA engine

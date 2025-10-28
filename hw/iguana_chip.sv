@@ -54,21 +54,36 @@ module iguana_chip import iguana_pkg::*; import cheshire_pkg::*; (
   output wire vga_green_2_o,
   output wire vga_blue_0_o,
   output wire vga_blue_1_o,
-  // Hyperbus
-  output wire hyper_reset_no,
-  output wire hyper_cs_0_no,
-  output wire hyper_cs_1_no,
-  output wire hyper_ck_o,
-  output wire hyper_ck_no,
-  inout  wire hyper_rwds_io,
-  inout  wire hyper_dq_0_io,
-  inout  wire hyper_dq_1_io,
-  inout  wire hyper_dq_2_io,
-  inout  wire hyper_dq_3_io,
-  inout  wire hyper_dq_4_io,
-  inout  wire hyper_dq_5_io,
-  inout  wire hyper_dq_6_io,
-  inout  wire hyper_dq_7_io
+  // DDR5 Memory Interface (8 channels)
+  output wire [7:0] ddr5_ck_t,
+  output wire [7:0] ddr5_ck_c,
+  output wire [7:0] ddr5_cs_n,
+  output wire [7:0] ddr5_cke,
+  output wire [7:0] ddr5_odt,
+  output wire [7:0] ddr5_reset_n,
+  output wire [7:0][16:0] ddr5_addr,
+  output wire [7:0][1:0] ddr5_ba,
+  output wire [7:0][1:0] ddr5_bg,
+  output wire [7:0] ddr5_act_n,
+  output wire [7:0] ddr5_we_n,
+  output wire [7:0] ddr5_cas_n,
+  output wire [7:0] ddr5_ras_n,
+  output wire [7:0] ddr5_parity,
+  input  wire [7:0] ddr5_alert_n,
+  inout  wire [7:0][63:0] ddr5_dq,
+  inout  wire [7:0][7:0] ddr5_dqs_t,
+  inout  wire [7:0][7:0] ddr5_dqs_c,
+  inout  wire [7:0][7:0] ddr5_dm_dbi_n,
+  // CXL 3.0 Interface (16 lanes)
+  output wire [15:0] cxl3_tx_p,
+  output wire [15:0] cxl3_tx_n,
+  input  wire [15:0] cxl3_rx_p,
+  input  wire [15:0] cxl3_rx_n,
+  // PCIe 5.0 Interface (128 lanes)
+  output wire [127:0] pcie5_tx_p,
+  output wire [127:0] pcie5_tx_n,
+  input  wire [127:0] pcie5_rx_p,
+  input  wire [127:0] pcie5_rx_n
 );
 
   // Enhanced SoC IO with optimized clocking

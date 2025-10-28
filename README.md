@@ -88,30 +88,53 @@
 ```
 ICEDragon/
 ├── hw/                                    # Hardware source files
-│   ├── scalable_multicore_soc.sv        # 32-core SoC (default)
-│   ├── numa_node.sv                      # NUMA node (4 cores each)
-│   ├── riscv_core_64bit.sv               # 64-bit RISC-V core
-│   ├── mesi_cache_coherency.sv           # Cache coherency protocol
-│   ├── l2_cache_shared.sv                # Shared L2 cache
-│   ├── l3_cache_shared.sv                # Shared L3 cache
-│   ├── multi_core_interconnect.sv        # Multi-core interconnect
-│   ├── pcie5_controller_64lane.sv        # 64-lane PCIe controller
-│   ├── cxl3_controller.sv                # CXL 3.0 controller
-│   ├── ddr5_controller.sv                # 8-channel DDR5 controller
-│   ├── enhanced_axi_interconnect.sv      # Enhanced AXI interconnect
+│   ├── unified_icedragon_soc.sv          # Unified 32-core SoC architecture
+│   ├── unified_cache_controller.sv        # Unified cache controller (L1/L2/L3)
+│   ├── riscv_core_64bit.sv               # Enhanced 64-bit RISC-V core
+│   ├── execution_unit_base.sv            # Base execution unit class
+│   ├── controller_base.sv                # Base controller class
+│   ├── icedragon_interfaces_pkg.sv       # Standardized interfaces
+│   ├── modular_vector_execution_unit.sv  # Modular vector operations
+│   ├── modular_packed_simd_execution_unit.sv # Modular packed SIMD
+│   ├── modular_bitmanip_execution_unit.sv # Modular bit manipulation
+│   ├── modular_fp4_matrix_execution_unit.sv # Modular FP4 matrix ops
+│   ├── modular_ddr5_controller.sv        # Modular DDR5 controller
+│   ├── modular_cxl3_controller.sv        # Modular CXL 3.0 controller
+│   ├── modular_pcie5_controller.sv       # Modular PCIe 5.0 controller
+│   ├── matrix_register_file.sv           # Matrix register file
+│   ├── fp4_quantizer.sv                  # FP4 quantization/dequantization
+│   ├── ooo_execution_engine.sv           # Out-of-order execution engine
 │   ├── branch_predictor.sv               # Advanced branch prediction
-│   ├── ooo_execution_engine.sv           # Out-of-order execution
+│   ├── enhanced_instruction_decoder.sv    # Enhanced instruction decoder
 │   ├── advanced_dvfs_controller.sv       # Dynamic voltage/frequency scaling
-│   ├── enhanced_memory_hierarchy.sv      # Memory hierarchy
-│   └── fused_muladd.sv                   # Hyper-pipelined FMA unit
-├── target/ihp13/                         # IHP 130nm BiCMOS PDK
+│   ├── advanced_load_balancer.sv         # Advanced load balancer
+│   ├── hierarchical_noc.sv               # Hierarchical NoC
+│   ├── mesi_cache_coherency.sv           # MESI cache coherency
+│   ├── numa_cache_coherence.sv           # NUMA cache coherence
+│   ├── numa_node.sv                      # NUMA node implementation
+│   ├── fused_muladd.sv                   # Optimized FMA unit
+│   ├── fpnew_fma_opt.sv                  # Optimized floating-point FMA
+│   ├── iguana_soc.sv                     # Updated SoC integration
+│   ├── iguana_chip.sv                    # Updated chip interface
+│   └── iguana_pkg.sv                     # Package definitions
+├── target/18nm/                          # 18nm process implementation
 │   ├── yosys/scripts/                    # Logic synthesis scripts
 │   └── openroad/scripts/                 # Place & route scripts
 ├── docs/                                 # Documentation
-│   └── CONSISTENCY_REVIEW.md             # Architecture consistency
-├── scripts/                              # Verification scripts
-│   ├── consistency_verification.tcl      # Consistency verification
+│   ├── COMPREHENSIVE_CONSOLIDATION_REPORT.md # Final architecture status
+│   ├── ADVANCED_INSTRUCTIONS.md          # Advanced instruction sets
+│   └── CORE_HARDWARE_OPTIMIZATIONS.md    # Core optimizations
+├── scripts/                              # Build and verification scripts
 │   └── consistency_timing.script         # Timing verification
+├── constraints/                          # Design constraints
+│   └── icedragon_18nm.sdc               # 18nm timing constraints
+└── docker/                               # Docker build environment
+    ├── all/                              # Complete build environment
+    ├── openroad/                         # OpenROAD environment
+    ├── pickle/                           # Pickle environment
+    ├── riscv64/                          # RISC-V 64-bit environment
+    └── yosys/                            # Yosys environment
+```
 ├── Makefile                              # Build system
 └── README.md                             # This file
 ```
