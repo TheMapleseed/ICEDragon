@@ -144,18 +144,44 @@ module riscv_core_64bit #(
     logic [31:0] branch_mispredict_counter;
     logic [31:0] cache_miss_counter;
     
-    // Execution unit outputs
-    logic [511:0] vector_result;
-    logic         vector_ready, vector_result_valid;
+    // Modular execution unit interfaces
+    instruction_if_t vector_instr_if;
+    vector_execution_if_t vector_result_if;
+    module_status_t vector_status;
+    performance_monitor_if_t vector_perf;
+    
+    instruction_if_t matrix_instr_if;
+    matrix_execution_if_t matrix_result_if;
+    module_status_t matrix_status;
+    performance_monitor_if_t matrix_perf;
+    
+    // Legacy execution unit outputs (for compatibility)
     logic [63:0]  packed_simd_result;
     logic         packed_simd_ready;
     logic [63:0]  bitmanip_result;
     logic         bitmanip_ready;
-    logic [255:0] fp4_matrix_result;  // 64 nibbles * 4 bits
-    logic         fp4_matrix_ready, fp4_matrix_result_valid;
     
-    // Matrix register file
-    logic [7:0][255:0] matrix_regs;  // 8 matrix registers, 64 nibbles each
+    // Interface signal assignments
+    always_comb begin
+        // Vector instruction interface
+        vector_instr_if.instruction = decode_instr;
+        vector_instr_if.pc = decode_pc;
+        vector_instr_if.rs1_addr = decode_rs1;
+        vector_instr_if.rs2_addr = decode_rs2;
+        vector_instr_if.rd_addr = decode_rd;
+        vector_instr_if.rs1_data = rs1_data;
+        vector_instr_if.rs2_data = rs2_data;
+        vector_instr_if.immediate = decode_imm;
+        vector_instr_if.funct3 = decode_funct3;
+        vector_instr_if.funct7 = decode_funct7;
+        vector_instr_if.opcode = decode_opcode;
+        vector_instr_if.valid = decode_valid && is_vector_o;
+        vector_instr_if.ready = 1'b1;
+        
+        // Matrix instruction interface
+        matrix_instr_if = vector_instr_if;  // Same interface
+        matrix_instr_if.valid = decode_valid && (decode_opcode == 7'b1111011);
+    end
     
     // Enhanced Instruction Decoder
     enhanced_instruction_decoder i_enhanced_decoder (
@@ -188,23 +214,16 @@ module riscv_core_64bit #(
         .is_cache_mgmt_o(is_cache_mgmt_o)
     );
     
-    // Vector Execution Unit
-    vector_execution_unit i_vector_unit (
+    // Modular Vector Execution Unit
+    modular_vector_execution_unit i_vector_unit (
         .clk_i(clk_i),
         .rst_ni(rst_ni),
-        .instr_i(decode_instr),
-        .rs1_o(decode_rs1),
-        .rs2_o(decode_rs2),
-        .rd_o(decode_rd),
-        .funct3_o(decode_funct3),
-        .funct7_o(decode_funct7),
-        .vrs1_i({448'h0, rs1_data}),  // Convert 64-bit to 512-bit
-        .vrs2_i({448'h0, rs2_data}),
-        .vrs3_i(512'h0),
-        .vrd_o(vector_result),
-        .valid_i(decode_valid && is_vector_o),
-        .ready_o(vector_ready),
-        .result_valid_o(vector_result_valid)
+        .instr_i(vector_instr_if),
+        .result_o(vector_result_if),
+        .enable_i(decode_valid && is_vector_o),
+        .reset_unit_i(1'b0),
+        .status_o(vector_status),
+        .perf_o(vector_perf)
     );
     
     // Packed SIMD Execution Unit
@@ -234,21 +253,16 @@ module riscv_core_64bit #(
         .ready_o(bitmanip_ready)
     );
     
-    // FP4 Matrix Execution Unit
-    fp4_matrix_execution_unit i_fp4_matrix_unit (
+    // Modular FP4 Matrix Execution Unit
+    modular_fp4_matrix_execution_unit i_fp4_matrix_unit (
         .clk_i(clk_i),
         .rst_ni(rst_ni),
-        .instr_i(decode_instr),
-        .funct3_o(decode_funct3),
-        .funct7_o(decode_funct7),
-        .rs1_o(decode_rs1),
-        .rs2_o(decode_rs2),
-        .rd_o(decode_rd),
-        .matrix_reg_i(matrix_regs),
-        .matrix_rd_o(fp4_matrix_result),
-        .valid_i(decode_valid && (decode_opcode == 7'b1111011)), // Custom matrix opcode
-        .ready_o(fp4_matrix_ready),
-        .result_valid_o(fp4_matrix_result_valid)
+        .instr_i(matrix_instr_if),
+        .result_o(matrix_result_if),
+        .enable_i(decode_valid && (decode_opcode == 7'b1111011)),
+        .reset_unit_i(1'b0),
+        .status_o(matrix_status),
+        .perf_o(matrix_perf)
     );
     
     // Instruction Fetch Stage
@@ -344,8 +358,8 @@ module riscv_core_64bit #(
             execute_rd <= decode_rd;
             
             // Route instructions to execution units
-            if (is_vector_o && vector_result_valid) begin
-                execute_result <= vector_result[63:0];  // Take lower 64 bits
+            if (is_vector_o && vector_result_if.result_valid) begin
+                execute_result <= vector_result_if.vector_result[63:0];  // Take lower 64 bits
                 execute_result_valid <= 1'b1;
             end else if (is_packed_simd_o && packed_simd_ready) begin
                 execute_result <= packed_simd_result;
@@ -353,8 +367,8 @@ module riscv_core_64bit #(
             end else if (is_bitmanip_o && bitmanip_ready) begin
                 execute_result <= bitmanip_result;
                 execute_result_valid <= 1'b1;
-            end else if (fp4_matrix_result_valid) begin
-                execute_result <= fp4_matrix_result[63:0];  // Take lower 64 bits
+            end else if (matrix_result_if.result_valid) begin
+                execute_result <= matrix_result_if.matrix_result[63:0];  // Take lower 64 bits
                 execute_result_valid <= 1'b1;
             end else begin
                 // Standard scalar operations
