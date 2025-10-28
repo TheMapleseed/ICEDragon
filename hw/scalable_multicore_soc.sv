@@ -15,18 +15,18 @@ module scalable_multicore_soc #(
     parameter int unsigned ISA_EXTENSIONS = 32'h00000020, // RV64IMAFDC
     
     // Per-Node Cache Configuration (Scales with NUM_NODES)
-    parameter int unsigned L1I_SIZE = 128*1024,         // 128KB L1I per core
-    parameter int unsigned L1D_SIZE = 128*1024,         // 128KB L1D per core
+    parameter int unsigned L1I_SIZE = 256*1024,         // 256KB L1I per core (2x larger)
+    parameter int unsigned L1D_SIZE = 256*1024,         // 256KB L1D per core (2x larger)
     parameter int unsigned L1_WAYS = 8,
     parameter int unsigned L1_BLOCKS = 16,
     
     // NUMA Node Local L2 Cache - 32-Core NUMA Node
-    parameter int unsigned L2_SIZE = 16*1024*1024,      // 16MB L2 per 32-core NUMA node
+    parameter int unsigned L2_SIZE = 32*1024*1024,      // 32MB L2 per 32-core NUMA node (2x larger)
     parameter int unsigned L2_WAYS = 16,
     parameter int unsigned L2_BLOCKS = 32,
     
     // Shared L3 Cache - 32-Core NUMA Node
-    parameter int unsigned L3_SIZE = 64*1024*1024,      // 64MB L3 for 32-core NUMA node
+    parameter int unsigned L3_SIZE = 128*1024*1024,     // 128MB L3 for 32-core NUMA node (2x larger)
     parameter int unsigned L3_WAYS = 32,
     parameter int unsigned L3_BLOCKS = 64,
     

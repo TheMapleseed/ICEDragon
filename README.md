@@ -13,11 +13,11 @@
 ### **Core Architecture**
 - **32x 64-bit RISC-V CVA6 Cores** with full RV64IMAFDC instruction set support
 - **1 NUMA Node** (32 cores per node) - Scalable to multiple 32-core NUMA nodes
-- **16MB Shared L2 Cache** per NUMA node
-- **64MB Shared L3 Cache** per NUMA node
+- **32MB Shared L2 Cache** per NUMA node (2x larger)
+- **128MB Shared L3 Cache** per NUMA node (2x larger)
 - **Out-of-Order (OOO) Execution** with advanced branch prediction
 - **MESI Cache Coherency Protocol** for multi-core data consistency
-- **Shared Cache Hierarchy**: L1 (128KB per core, 4MB total), L2 (16MB shared per NUMA node), L3 (64MB shared per NUMA node)
+- **Shared Cache Hierarchy**: L1 (256KB per core, 8MB total), L2 (32MB shared per NUMA node), L3 (128MB shared per NUMA node)
 
 ### **Memory System**
 - **8-Channel DDR5-6400**: 410 Gbps total bandwidth
@@ -52,7 +52,7 @@
 │  └─────┘ └─────┘ └─────┘ └─────┘  │                             │
 │  ┌─────┐ ┌─────┐ ┌─────┐ ┌─────┐  │  ┌─────────┐ ┌─────────┐    │
 │  │Core0│ │Core1│ │Core2│ │Core3│  │  │ 512KB   │ │ 8MB     │    │
-│  │128KB│ │128KB│ │128KB│ │128KB│  │  │4MB L2  │ │64MB L3 │    │
+│  │256KB│ │256KB│ │256KB│ │256KB│  │  │32MB L2 │ │128MB L3│    │
 │  │ L1D │ │ L1D │ │ L1D │ │ L1D │  │  └─────────┘ └─────────┘    │
 │  └─────┘ └─────┘ └─────┘ └─────┘  │                             │
 ├─────────────────────────────────────────────────────────────────┤

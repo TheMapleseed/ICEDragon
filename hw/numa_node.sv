@@ -7,11 +7,11 @@ module numa_node #(
     parameter int unsigned NODE_ID = 0,
     parameter int unsigned XLEN = 64,
     parameter int unsigned ISA_EXTENSIONS = 32'h00000020,
-    parameter int unsigned L1I_SIZE = 128*1024,
-    parameter int unsigned L1D_SIZE = 128*1024,
+    parameter int unsigned L1I_SIZE = 256*1024,         // 256KB L1I per core (2x larger)
+    parameter int unsigned L1D_SIZE = 256*1024,         // 256KB L1D per core (2x larger)
     parameter int unsigned L1_WAYS = 8,
     parameter int unsigned L1_BLOCKS = 16,
-    parameter int unsigned L2_SIZE = 16*1024*1024,     // 16MB local L2 for 32-core NUMA node
+    parameter int unsigned L2_SIZE = 32*1024*1024,     // 32MB local L2 for 32-core NUMA node (2x larger)
     parameter int unsigned L2_WAYS = 16,
     parameter int unsigned L2_BLOCKS = 32,
     parameter int unsigned AXI_ADDR_WIDTH = 40,
