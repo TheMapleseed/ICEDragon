@@ -32,7 +32,7 @@ The ICEDRAGON project is now targeting the **18nm process node** (mature, cost-e
 ### **Memory Subsystem**
 - **8-Channel DDR5-6400**: 410 Gbps (maintained from 130nm)
 - **CXL 3.0**: 512 Gbps (maintained from 130nm)
-- **L3 Cache**: 16MB (2x increase from 130nm)
+- **L3 Cache**: 64MB (8x increase from 130nm)
 - **Memory Bandwidth**: 922 Gbps total
 
 ### **I/O Subsystem**

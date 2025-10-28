@@ -6,11 +6,11 @@ module l2_cache_shared #(
     parameter int unsigned NUM_CORES = 4,
     parameter int unsigned CORE_ID_WIDTH = 2,
     
-    // Cache Configuration
-    parameter int unsigned L2_SIZE = 512*1024,             // 512KB L2
-    parameter int unsigned L2_WAYS = 8,                    // 8-way set associative
-    parameter int unsigned L2_BLOCKS = 16,                // 16-byte blocks
-    parameter int unsigned L2_BLOCK_WIDTH = 4,            // log2(16)
+    // Cache Configuration - Enhanced Size
+    parameter int unsigned L2_SIZE = 4*1024*1024,         // 4MB L2 (8x larger)
+    parameter int unsigned L2_WAYS = 16,                   // 16-way set associative
+    parameter int unsigned L2_BLOCKS = 32,                // 32-byte blocks
+    parameter int unsigned L2_BLOCK_WIDTH = 5,            // log2(32)
     parameter int unsigned L2_SETS = L2_SIZE / (L2_WAYS * L2_BLOCKS),
     parameter int unsigned L2_SET_WIDTH = $clog2(L2_SETS),
     parameter int unsigned L2_WAY_WIDTH = $clog2(L2_WAYS),

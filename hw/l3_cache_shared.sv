@@ -3,11 +3,11 @@
 // SPDX-License-Identifier: Apache-2.0
 
 module l3_cache_shared #(
-    // Cache Configuration
-    parameter int unsigned L3_SIZE = 8*1024*1024,          // 8MB L3
-    parameter int unsigned L3_WAYS = 16,                   // 16-way set associative
-    parameter int unsigned L3_BLOCKS = 32,                 // 32-byte blocks
-    parameter int unsigned L3_BLOCK_WIDTH = 5,             // log2(32)
+    // Cache Configuration - Massive Size
+    parameter int unsigned L3_SIZE = 64*1024*1024,         // 64MB L3 (8x larger)
+    parameter int unsigned L3_WAYS = 32,                   // 32-way set associative
+    parameter int unsigned L3_BLOCKS = 64,                 // 64-byte blocks
+    parameter int unsigned L3_BLOCK_WIDTH = 6,             // log2(64)
     parameter int unsigned L3_SETS = L3_SIZE / (L3_WAYS * L3_BLOCKS),
     parameter int unsigned L3_SET_WIDTH = $clog2(L3_SETS),
     parameter int unsigned L3_WAY_WIDTH = $clog2(L3_WAYS),

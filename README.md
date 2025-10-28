@@ -14,7 +14,7 @@
 - **4x 64-bit RISC-V CVA6 Cores** with full RV64IMAFDC instruction set support
 - **Out-of-Order (OOO) Execution** with advanced branch prediction
 - **MESI Cache Coherency Protocol** for multi-core data consistency
-- **Shared Cache Hierarchy**: L1 (32KB per core), L2 (512KB shared), L3 (8MB shared)
+- **Shared Cache Hierarchy**: L1 (128KB per core), L2 (4MB shared), L3 (64MB shared)
 
 ### **Memory System**
 - **8-Channel DDR5-6400**: 410 Gbps total bandwidth
@@ -49,7 +49,7 @@
 │  └─────┘ └─────┘ └─────┘ └─────┘  │                             │
 │  ┌─────┐ ┌─────┐ ┌─────┐ ┌─────┐  │  ┌─────────┐ ┌─────────┐    │
 │  │Core0│ │Core1│ │Core2│ │Core3│  │  │ 512KB   │ │ 8MB     │    │
-│  │32KB │ │32KB │ │32KB │ │32KB │  │  │ L2 Cache│ │ L3 Cache│    │
+│  │128KB│ │128KB│ │128KB│ │128KB│  │  │4MB L2  │ │64MB L3 │    │
 │  │ L1D │ │ L1D │ │ L1D │ │ L1D │  │  └─────────┘ └─────────┘    │
 │  └─────┘ └─────┘ └─────┘ └─────┘  │                             │
 ├─────────────────────────────────────────────────────────────────┤

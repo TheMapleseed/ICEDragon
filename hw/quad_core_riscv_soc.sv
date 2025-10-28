@@ -13,23 +13,32 @@ module quad_core_riscv_soc #(
     parameter int unsigned PMA_REGIONS = 16,
     parameter int unsigned PMP_REGIONS = 16,
     
-    // Cache Configuration
-    parameter int unsigned L1I_SIZE = 32*1024,            // 32KB L1I per core
-    parameter int unsigned L1D_SIZE = 32*1024,            // 32KB L1D per core
-    parameter int unsigned L1I_WAYS = 4,
-    parameter int unsigned L1D_WAYS = 4,
-    parameter int unsigned L1I_BLOCKS = 8,
-    parameter int unsigned L1D_BLOCKS = 8,
+    // Clock Configuration - Per-Core Clock Domains
+    parameter int unsigned CORE_CLK_0_FREQ_MHZ = 3000,   // Core 0: 3.0 GHz
+    parameter int unsigned CORE_CLK_1_FREQ_MHZ = 3000,   // Core 1: 3.0 GHz
+    parameter int unsigned CORE_CLK_2_FREQ_MHZ = 3000,   // Core 2: 3.0 GHz
+    parameter int unsigned CORE_CLK_3_FREQ_MHZ = 3000,   // Core 3: 3.0 GHz
     
-    // L2 Cache (Shared)
-    parameter int unsigned L2_SIZE = 512*1024,             // 512KB L2 shared
-    parameter int unsigned L2_WAYS = 8,
-    parameter int unsigned L2_BLOCKS = 16,
+    // Memory Clock (Unified for memory subsystem)
+    parameter int unsigned MEM_CLK_FREQ_MHZ = 3000,      // Memory: 3.0 GHz
     
-    // L3 Cache (Shared)
-    parameter int unsigned L3_SIZE = 8*1024*1024,          // 8MB L3 shared
-    parameter int unsigned L3_WAYS = 16,
-    parameter int unsigned L3_BLOCKS = 32,
+    // Cache Configuration - Enhanced Sizes
+    parameter int unsigned L1I_SIZE = 128*1024,           // 128KB L1I per core (4x larger)
+    parameter int unsigned L1D_SIZE = 128*1024,           // 128KB L1D per core (4x larger)
+    parameter int unsigned L1I_WAYS = 8,                  // Increased associativity
+    parameter int unsigned L1D_WAYS = 8,                  // Increased associativity
+    parameter int unsigned L1I_BLOCKS = 16,               // More blocks
+    parameter int unsigned L1D_BLOCKS = 16,               // More blocks
+    
+    // L2 Cache (Shared) - Much Larger
+    parameter int unsigned L2_SIZE = 4*1024*1024,         // 4MB L2 shared (8x larger)
+    parameter int unsigned L2_WAYS = 16,                  // Increased associativity
+    parameter int unsigned L2_BLOCKS = 32,                // More blocks
+    
+    // L3 Cache (Shared) - Massive
+    parameter int unsigned L3_SIZE = 64*1024*1024,        // 64MB L3 shared (8x larger)
+    parameter int unsigned L3_WAYS = 32,                  // High associativity
+    parameter int unsigned L3_BLOCKS = 64,                // Many blocks
     
     // Memory Configuration
     parameter int unsigned MEMORY_SIZE = 64*1024*1024*1024, // 64GB
@@ -48,7 +57,12 @@ module quad_core_riscv_soc #(
     parameter type axi_req_t = logic,
     parameter type axi_rsp_t = logic
 ) (
-    input  logic                    clk_i,
+    // Clock Domains - Per-Core Independent Clocks
+    input  logic                    clk_core_0_i,  // Core 0 clock domain
+    input  logic                    clk_core_1_i,  // Core 1 clock domain
+    input  logic                    clk_core_2_i,  // Core 2 clock domain
+    input  logic                    clk_core_3_i,  // Core 3 clock domain
+    input  logic                    clk_mem_i,     // Memory subsystem unified clock
     input  logic                    rst_ni,
     
     // Core-specific interfaces
@@ -82,7 +96,14 @@ module quad_core_riscv_soc #(
     axi_req_t l2_to_l3_req;
     axi_rsp_t l2_to_l3_rsp;
     
-    // Core instances with full 64-bit RISC-V support
+    // Clock array for per-core clock domains
+    logic [NUM_CORES-1:0] core_clocks;
+    assign core_clocks[0] = clk_core_0_i;
+    assign core_clocks[1] = clk_core_1_i;
+    assign core_clocks[2] = clk_core_2_i;
+    assign core_clocks[3] = clk_core_3_i;
+    
+    // Core instances with full 64-bit RISC-V support - Each with independent clock domain
     for (core_id = 0; core_id < NUM_CORES; core_id++) begin : gen_cores
         riscv_core_64bit #(
             .CORE_ID(core_id),
@@ -103,7 +124,7 @@ module quad_core_riscv_soc #(
             .axi_req_t(axi_req_t),
             .axi_rsp_t(axi_rsp_t)
         ) i_core (
-            .clk_i,
+            .clk_i(core_clocks[core_id]),  // Per-core independent clock domain
             .rst_ni,
             .core_id_i(core_id[CORE_ID_WIDTH-1:0]),
             .halt_o(core_halt_o[core_id]),
@@ -118,7 +139,7 @@ module quad_core_riscv_soc #(
         );
     end
     
-    // L2 Cache (Shared between cores)
+    // L2 Cache (Shared between cores) - Memory Clock Domain
     l2_cache_shared #(
         .NUM_CORES(NUM_CORES),
         .L2_SIZE(L2_SIZE),
@@ -131,7 +152,7 @@ module quad_core_riscv_soc #(
         .axi_req_t(axi_req_t),
         .axi_rsp_t(axi_rsp_t)
     ) i_l2_cache (
-        .clk_i,
+        .clk_i(clk_mem_i),  // Memory subsystem unified clock
         .rst_ni,
         .core_req_i(core_to_l2_req),
         .core_rsp_o(core_to_l2_rsp),
@@ -139,7 +160,7 @@ module quad_core_riscv_soc #(
         .l3_rsp_i(l2_to_l3_rsp)
     );
     
-    // L3 Cache (Shared, connects to memory)
+    // L3 Cache (Shared, connects to memory) - Memory Clock Domain
     l3_cache_shared #(
         .L3_SIZE(L3_SIZE),
         .L3_WAYS(L3_WAYS),
@@ -151,7 +172,7 @@ module quad_core_riscv_soc #(
         .axi_req_t(axi_req_t),
         .axi_rsp_t(axi_rsp_t)
     ) i_l3_cache (
-        .clk_i,
+        .clk_i(clk_mem_i),  // Memory subsystem unified clock
         .rst_ni,
         .l2_req_i(l2_to_l3_req),
         .l2_rsp_o(l2_to_l3_rsp),

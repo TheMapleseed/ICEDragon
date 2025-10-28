@@ -9,13 +9,13 @@ module riscv_core_64bit #(
     parameter int unsigned PMA_REGIONS = 16,
     parameter int unsigned PMP_REGIONS = 16,
     
-    // Cache Configuration
-    parameter int unsigned L1I_SIZE = 32*1024,            // 32KB L1I
-    parameter int unsigned L1D_SIZE = 32*1024,            // 32KB L1D
-    parameter int unsigned L1I_WAYS = 4,
-    parameter int unsigned L1D_WAYS = 4,
-    parameter int unsigned L1I_BLOCKS = 8,
-    parameter int unsigned L1D_BLOCKS = 8,
+    // Cache Configuration - Enhanced Sizes
+    parameter int unsigned L1I_SIZE = 128*1024,           // 128KB L1I (4x larger)
+    parameter int unsigned L1D_SIZE = 128*1024,           // 128KB L1D (4x larger)
+    parameter int unsigned L1I_WAYS = 8,                  // Increased associativity
+    parameter int unsigned L1D_WAYS = 8,                  // Increased associativity
+    parameter int unsigned L1I_BLOCKS = 16,               // More blocks
+    parameter int unsigned L1D_BLOCKS = 16,               // More blocks
     
     // Pipeline Configuration
     parameter int unsigned FETCH_WIDTH = 2,              // 2 instructions per cycle
