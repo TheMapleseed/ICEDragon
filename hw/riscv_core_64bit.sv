@@ -102,8 +102,7 @@ module riscv_core_64bit #(
     logic [63:0] execute_rs2_data;
     logic [63:0] execute_imm;
     logic [4:0]  execute_rd;
-    logic [63:0] execute_result;
-    logic        execute_result_valid;
+    logic        execute_branch_taken;
     
     logic [63:0] memory_pc;
     logic [31:0] memory_instr;
@@ -138,11 +137,17 @@ module riscv_core_64bit #(
     axi_req_t l1d_req;
     axi_rsp_t l1d_rsp;
     
-    // Performance counters
-    logic [31:0] cycle_counter;
-    logic [31:0] instruction_counter;
-    logic [31:0] branch_mispredict_counter;
-    logic [31:0] cache_miss_counter;
+    // Out-of-Order Execution Engine Integration
+    logic [63:0] rob_result;
+    logic        rob_result_valid;
+    logic [4:0]  rob_rd_addr;
+    logic        rob_ready;
+    
+    // Branch Predictor Integration
+    logic [63:0] predicted_pc;
+    logic        branch_prediction_valid;
+    logic        branch_mispredict;
+    logic [63:0] correct_pc;
     
     // Modular execution unit interfaces
     instruction_if_t vector_instr_if;
@@ -262,16 +267,38 @@ module riscv_core_64bit #(
         .perf_o(bitmanip_perf)
     );
     
-    // Modular FP4 Matrix Execution Unit
-    modular_fp4_matrix_execution_unit i_fp4_matrix_unit (
+    // Out-of-Order Execution Engine
+    ooo_execution_engine i_ooo_engine (
         .clk_i(clk_i),
         .rst_ni(rst_ni),
-        .instr_i(matrix_instr_if),
-        .result_o(matrix_result_if),
-        .enable_i(decode_valid && (decode_opcode == 7'b1111011)),
-        .reset_unit_i(1'b0),
-        .status_o(matrix_status),
-        .perf_o(matrix_perf)
+        .instr_i(decode_instr),
+        .pc_i(decode_pc),
+        .rs1_data_i(rs1_data),
+        .rs2_data_i(rs2_data),
+        .rd_addr_i(decode_rd),
+        .funct3_i(decode_funct3),
+        .funct7_i(decode_funct7),
+        .imm_i(decode_imm),
+        .valid_i(decode_valid),
+        .result_o(rob_result),
+        .result_valid_o(rob_result_valid),
+        .rd_addr_o(rob_rd_addr),
+        .ready_o(rob_ready),
+        .branch_mispredict_i(branch_mispredict),
+        .correct_pc_i(correct_pc)
+    );
+    
+    // Branch Predictor
+    branch_predictor i_branch_predictor (
+        .clk_i(clk_i),
+        .rst_ni(rst_ni),
+        .pc_i(fetch_pc),
+        .predicted_pc_o(predicted_pc),
+        .prediction_valid_o(branch_prediction_valid),
+        .actual_pc_i(execute_pc),
+        .actual_taken_i(execute_branch_taken),
+        .mispredict_o(branch_mispredict),
+        .correct_pc_o(correct_pc)
     );
     
     // Instruction Fetch Stage
@@ -366,8 +393,11 @@ module riscv_core_64bit #(
             execute_imm <= decode_imm;
             execute_rd <= decode_rd;
             
-            // Route instructions to execution units
-            if (is_vector_o && vector_result_if.result_valid) begin
+            // Route instructions to execution units (OOO takes priority)
+            if (rob_result_valid) begin
+                execute_result <= rob_result;
+                execute_result_valid <= 1'b1;
+            end else if (is_vector_o && vector_result_if.result_valid) begin
                 execute_result <= vector_result_if.vector_result[63:0];  // Take lower 64 bits
                 execute_result_valid <= 1'b1;
             end else if (is_packed_simd_o && packed_simd_result_if.result_valid) begin
