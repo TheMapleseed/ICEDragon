@@ -2,7 +2,7 @@
 
 [![License](https://img.shields.io/badge/License-Proprietary-red.svg)](LICENSE)
 [![RISC-V](https://img.shields.io/badge/RISC--V-64--bit-green.svg)](https://riscv.org/)
-[![PCIe](https://img.shields.io/badge/PCIe-5.0--64--Lanes-blue.svg)](https://pcisig.com/)
+[![PCIe](https://img.shields.io/badge/PCIe-5.0--128--Lanes-blue.svg)](https://pcisig.com/)
 [![DDR5](https://img.shields.io/badge/DDR5-6400--8--Channel-orange.svg)](https://www.jedec.org/)
 [![Process](https://img.shields.io/badge/Process-18nm-purple.svg)](https://www.tsmc.com/)
 
@@ -26,7 +26,7 @@
 - **Advanced Prefetching** and memory hierarchy optimization
 
 ### **High-Speed I/O**
-- **64 PCIe 5.0 Lanes**: 2,048 Gbps total bandwidth (4x 16-lane slots)
+- **128 PCIe 5.0 Lanes**: 4,096 Gbps (4 Tbps) total bandwidth (8x 16-lane slots)
 - **Enhanced AXI Interconnect** with Quality of Service (QoS) support
 - **Priority-Based Arbitration** for optimal performance
 - **Enterprise-Grade Virtualization**: 32 functions, 1,024 VFs
@@ -78,7 +78,7 @@
 | **Instruction Set** | Full RV64IMAFDC + Compressed (RV64C) |
 | **Memory** | 64GB DDR5 + CXL expansion |
 | **Memory Bandwidth** | 410 Gbps (DDR5) + 512 Gbps (CXL) |
-| **I/O Bandwidth** | 2,048 Gbps (PCIe 5.0) |
+| **I/O Bandwidth** | 4,096 Gbps PCIe 5.0 (4 Tbps) |
 | **Cache Coherency** | MESI protocol |
 | **Virtualization** | 32 functions, 1,024 VFs |
 | **Power Management** | Advanced DVFS with thermal monitoring |
