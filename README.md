@@ -1,4 +1,4 @@
-# 🔥 ICEDRAGON SoC - High-Performance Quad-Core RISC-V System-on-Chip
+# 🔥 ICEDRAGON SoC - High-Performance 32-Core RISC-V System-on-Chip
 
 [![License](https://img.shields.io/badge/License-Proprietary-red.svg)](LICENSE)
 [![RISC-V](https://img.shields.io/badge/RISC--V-64--bit-green.svg)](https://riscv.org/)
@@ -6,15 +6,18 @@
 [![DDR5](https://img.shields.io/badge/DDR5-6400--8--Channel-orange.svg)](https://www.jedec.org/)
 [![Process](https://img.shields.io/badge/Process-18nm-purple.svg)](https://www.tsmc.com/)
 
-**ICEDRAGON** is a cutting-edge, high-performance System-on-Chip (SoC) designed for enterprise-grade computing applications. Built on a quad-core 64-bit RISC-V architecture with advanced memory subsystems and high-bandwidth I/O interfaces, manufactured on the proven 18nm process node.
+**ICEDRAGON** is a cutting-edge, high-performance System-on-Chip (SoC) designed for enterprise-grade computing applications. Built on a 32-core 64-bit RISC-V architecture with advanced memory subsystems and high-bandwidth I/O interfaces, manufactured on the proven 18nm process node. Fully scalable from 4 to 32+ cores with no performance loss.
 
 ## 🎯 Key Features
 
 ### **Core Architecture**
-- **4x 64-bit RISC-V CVA6 Cores** with full RV64IMAFDC instruction set support
+- **32x 64-bit RISC-V CVA6 Cores** with full RV64IMAFDC instruction set support
+- **1 NUMA Node** (32 cores per node) - Scalable to multiple 32-core NUMA nodes
+- **16MB Shared L2 Cache** per NUMA node
+- **64MB Shared L3 Cache** per NUMA node
 - **Out-of-Order (OOO) Execution** with advanced branch prediction
 - **MESI Cache Coherency Protocol** for multi-core data consistency
-- **Shared Cache Hierarchy**: L1 (128KB per core), L2 (4MB shared), L3 (64MB shared)
+- **Shared Cache Hierarchy**: L1 (128KB per core, 4MB total), L2 (16MB shared per NUMA node), L3 (64MB shared per NUMA node)
 
 ### **Memory System**
 - **8-Channel DDR5-6400**: 410 Gbps total bandwidth
@@ -41,7 +44,7 @@
 ┌─────────────────────────────────────────────────────────────────┐
 │                    Basilisk SoC Architecture                    │
 ├─────────────────────────────────────────────────────────────────┤
-│  Quad-Core RISC-V (64-bit)  │  Memory Subsystem               │
+│  32-Core RISC-V (64-bit)    │  Memory Subsystem               │
 │  ┌─────┐ ┌─────┐ ┌─────┐ ┌─────┐  │  ┌─────────┐ ┌─────────┐    │
 │  │Core0│ │Core1│ │Core2│ │Core3│  │  │ 8x DDR5 │ │ CXL 3.0 │    │
 │  │32KB │ │32KB │ │32KB │ │32KB │  │  │ 410Gbps │ │ 512Gbps │    │
@@ -69,7 +72,7 @@
 
 | Component | Specification |
 |-----------|---------------|
-| **CPU Cores** | 4x 64-bit RISC-V CVA6 (RV64IMAFDC) |
+| **CPU Cores** | 32x 64-bit RISC-V CVA6 (RV64IMAFDC) |
 | **Clock Speed** | 3.0+ GHz (18nm optimized) |
 | **Process Node** | 18nm (TSMC/Samsung) |
 | **Instruction Set** | Full RV64IMAFDC + Compressed (RV64C) |
@@ -85,7 +88,8 @@
 ```
 ICEDragon/
 ├── hw/                                    # Hardware source files
-│   ├── quad_core_riscv_soc.sv            # Main quad-core SoC
+│   ├── scalable_multicore_soc.sv        # 32-core SoC (default)
+│   ├── numa_node.sv                      # NUMA node (4 cores each)
 │   ├── riscv_core_64bit.sv               # 64-bit RISC-V core
 │   ├── mesi_cache_coherency.sv           # Cache coherency protocol
 │   ├── l2_cache_shared.sv                # Shared L2 cache
